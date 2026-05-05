@@ -1,0 +1,66 @@
+# lex-automata
+
+Lexical analyzer generator framework written in Rust. Coursework for **Linguagens Formais e Compiladores** (UFSC INE, Profa. Jerusa Marchi). The framework consumes a file of regular definitions, builds the corresponding minimized deterministic finite automaton, and exposes a runtime that tokenizes a source text against the generated lexical-analysis table.
+
+The pipeline implements the four algorithms required by the assignment: regular expression to DFA (Aho's followpos construction), DFA minimization, ε-union of automata, and NFA determinization (subset construction).
+
+## Status
+
+Active coursework. See [docs/project/roadmap.md](docs/project/roadmap.md) for the phased delivery view and [docs/project/decisions.md](docs/project/decisions.md) for architectural decisions.
+
+## Repository Layout
+
+```text
+.
+├── crates/
+│   ├── lex-automata-core/   # Library — regex parser, NFA/DFA, build algorithms, lex driver
+│   └── lex-automata-cli/    # Binary `lex-automata` — Clap-based CLI front
+├── docs/                    # Project documentation
+├── scripts/                 # Development helpers (pre-PR checks)
+├── statement/               # Original assignment statement (kept verbatim)
+├── Cargo.toml               # Workspace manifest
+├── Makefile                 # Common dev commands
+└── .github/                 # CI, release, security workflows
+```
+
+## Quick Start
+
+```bash
+cargo build --workspace --release
+target/release/lex-automata build examples/id-num.regex --out table.json
+target/release/lex-automata run   table.json examples/id-num.txt --out tokens.txt
+target/release/lex-automata viz   table table.json
+```
+
+Full installation, configuration, and CLI walkthrough:
+
+- [docs/getting-started/installation.md](docs/getting-started/installation.md) — toolchain, build, install, optional dev tools.
+- [docs/getting-started/usage.md](docs/getting-started/usage.md) — end-to-end CLI walkthrough.
+- [docs/getting-started/examples.md](docs/getting-started/examples.md) — the two worked examples from the assignment.
+
+## Documentation
+
+Start with [docs/README.md](docs/README.md). Documentation is grouped by purpose:
+
+- **Getting started** — install, run, worked examples.
+- **Architecture** — crate layout, pipeline, and one page per algorithm.
+- **Reference** — CLI, input/output formats, notation conventions.
+- **Operations** — testing strategy and how to run the suite.
+- **Project internals** — roadmap and design decisions.
+
+## Development
+
+Local CI mirror:
+
+```bash
+make pre-pr        # auto-fix + run every check (rustfmt, clippy, tests, gitleaks, audit, release build)
+make pre-pr-check  # check-only — exact mirror of the GitHub Actions workflow
+```
+
+Common standalone commands: `make fmt | make lint | make test | make audit | make build | make help`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branch, commit, and PR conventions.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
