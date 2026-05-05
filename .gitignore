@@ -1,0 +1,16 @@
+# Rust build artefacts
+/target/
+**/*.rs.bk
+
+# IDE / editor scratch
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Local pre-PR script working files (in case anything escapes the trap)
+.pre-pr.log
