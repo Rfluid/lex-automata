@@ -8,7 +8,7 @@ that the next can begin without backtracking.
 The bullet under each phase tagged **Exit criterion** is what flips the
 phase from "in progress" to "done".
 
-## Phase 0 — Project scaffolding *(completed)*
+## Phase 0 — Project scaffolding _(completed)_
 
 - Workspace `Cargo.toml` with two empty members: `lex-automata-core`,
   `lex-automata-cli`.
