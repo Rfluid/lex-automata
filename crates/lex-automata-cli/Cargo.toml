@@ -1,0 +1,27 @@
+[package]
+name = "lex-automata-cli"
+description = "Lexical analyzer generator framework — Clap-based CLI front for lex-automata-core."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "lex-automata"
+path = "src/main.rs"
+
+[dependencies]
+lex-automata-core.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+predicates.workspace = true
+tempfile.workspace = true
+insta.workspace = true
