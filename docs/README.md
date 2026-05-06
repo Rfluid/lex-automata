@@ -5,6 +5,17 @@ original assignment statement is preserved verbatim in
 [`statement/main.md`](../statement/main.md); these docs describe how the
 framework satisfies it.
 
+## Learning the theory
+
+If you are new to formal languages, finite automata, or lexical
+analysis, start at the **wiki**: a top-to-bottom pedagogical
+introduction to every concept and algorithm the framework uses.
+
+- [wiki/README.md](wiki/README.md) — index, recommended reading order.
+
+The wiki is the *what and why*; the rest of `docs/` is the *how this
+codebase implements it*. They cross-reference each other.
+
 ## Getting started
 
 - [installation.md](getting-started/installation.md) — toolchain, build,
