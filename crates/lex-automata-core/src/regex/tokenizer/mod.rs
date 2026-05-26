@@ -6,6 +6,6 @@ pub mod error;
 pub mod token;
 pub mod tokenizer;
 
-pub use error::TokenError;
-pub use token::{Token, TokenKind};
-pub use tokenizer::Tokenizer;
+pub use error::*;
+pub use token::*;
+pub use tokenizer::*;
