@@ -13,8 +13,8 @@ introduction to every concept and algorithm the framework uses.
 
 - [wiki/README.md](wiki/README.md) — index, recommended reading order.
 
-The wiki is the *what and why*; the rest of `docs/` is the *how this
-codebase implements it*. They cross-reference each other.
+The wiki is the _what and why_; the rest of `docs/` is the _how this
+codebase implements it_. They cross-reference each other.
 
 ## Getting started
 

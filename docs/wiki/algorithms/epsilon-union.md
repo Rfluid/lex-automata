@@ -6,7 +6,7 @@ accepted it**. This is the lex-generator-specific glue that turns
 "a DFA per pattern" into "one DFA that recognises every pattern, and
 remembers which one".
 
-The framework runs this at *Stage 4* of the pipeline. The ε-NFA it
+The framework runs this at _Stage 4_ of the pipeline. The ε-NFA it
 produces is then determinized (Stage 5,
 [subset-construction.md](subset-construction.md)) into the final lex
 table.
@@ -16,11 +16,11 @@ table.
 
 ## Cheat sheet
 
-| Input    | A list of `(name, MinDfa)` pairs, in the *order they were declared* in the regex-defs file. |
-| -------- | ------------------------------------------------------------------------------------------- |
-| Output   | A single ε-NFA `N` such that `L(N) = ⋃ᵢ L(D_i)`. Every final state of every input DFA is preserved as a final state of `N`, tagged with `(name_i, declaration_index)`. |
-| Time     | `O(Σᵢ |D_i|)` — linear in the total size.                                                    |
-| Space    | Same.                                                                                       |
+| Input  | A list of `(name, MinDfa)` pairs, in the _order they were declared_ in the regex-defs file.                                                                            |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------------------------------ |
+| Output | A single ε-NFA `N` such that `L(N) = ⋃ᵢ L(D_i)`. Every final state of every input DFA is preserved as a final state of `N`, tagged with `(name_i, declaration_index)`. |
+| Time   | `O(Σᵢ                                                                                                                                                                  | D_i | )` — linear in the total size. |
+| Space  | Same.                                                                                                                                                                  |
 
 The construction is intentionally trivial. The non-trivial part is what
 it preserves.
@@ -70,7 +70,7 @@ Three reasons, in order of importance:
 1. **Pattern provenance survives.** A single big DFA built from
    `r1 | r2 | … | rn` has no notion of "this final state came from
    `r1`". After construction every final state would just say "final".
-   The lex generator needs to know *which pattern* matched the input,
+   The lex generator needs to know _which pattern_ matched the input,
    so it can emit `<lexema, pattern_name>`. The ε-union explicitly
    tags each final state with its origin.
 2. **Per-definition visualization.** The assignment requires that each
@@ -82,10 +82,10 @@ Three reasons, in order of importance:
    total regex size. By building and minimizing each piece in
    isolation, we keep that worst case isolated to one definition.
 
-## What ε-union does *not* do
+## What ε-union does _not_ do
 
 ε-union does **not** enforce the "first declared pattern wins ties"
-rule. It deliberately preserves *every* accepting label for *every*
+rule. It deliberately preserves _every_ accepting label for _every_
 accepting input. So a string `w` that is accepted by both `D1` and `D2`
 will reach final states with labels `(name1, 1)` and `(name2, 2)` in
 the resulting ε-NFA.
@@ -95,7 +95,7 @@ The tie-breaking happens at the next stage,
 states get merged into a single DFA state and the subset construction
 picks the smallest-index label.
 
-The reason for this split: ε-union is the right place to inspect *all*
+The reason for this split: ε-union is the right place to inspect _all_
 candidate patterns (e.g. for a debug visualizer); subset construction
 is the right place to commit to one. Doing both in ε-union would
 discard information that another stage might want.
@@ -142,7 +142,7 @@ N:
             q0' →b q1'   q1' →b q1'
 ```
 
-Every accepting path of length `n ≥ 1` exists *twice*: once through
+Every accepting path of length `n ≥ 1` exists _twice_: once through
 `D1`'s subgraph (label `er1`), once through `D2`'s subgraph (label
 `er2`).
 
@@ -165,16 +165,16 @@ and the assignment.
 
 The ε-union construction maintains:
 
-- Exactly one start state, with no incoming edges. *(`q0` is fresh and
-  nothing points to it.)*
+- Exactly one start state, with no incoming edges. _(`q0` is fresh and
+  nothing points to it.)_
 - Every input DFA's transitions are reproduced exactly once, on
-  renumbered states. *(`absorb` walks each DFA once.)*
+  renumbered states. _(`absorb` walks each DFA once.)_
 - A string `w` reaches a final state with label `(name_i, i)` in `N`
-  iff `w ∈ L(D_i)`. *(Because `q0 →ε D_i.start`, and `D_i` was a
-  faithful representation of `L(D_i)`.)*
+  iff `w ∈ L(D_i)`. _(Because `q0 →ε D_i.start`, and `D_i` was a
+  faithful representation of `L(D_i)`.)_
 - The set of accepting `(label, path)` pairs for `w` is exactly
-  `{ (name_i, i) : w ∈ L(D_i) }`. *(All paths of all matching DFAs
-  survive.)*
+  `{ (name_i, i) : w ∈ L(D_i) }`. _(All paths of all matching DFAs
+  survive.)_
 
 ## Edge cases
 
@@ -185,7 +185,7 @@ If `D_i` accepts the empty string (its start is final), then in the
 ε-NFA accepts `ε`, with label `(name_i, i)`. Tie-breaking applies as
 usual: the earliest declared ε-accepting pattern wins.
 
-Whether it's *useful* to have a pattern that accepts ε is another
+Whether it's _useful_ to have a pattern that accepts ε is another
 matter — most lexers reject this at parse time because it leads to
 infinite loops in naive longest-match drivers. The framework's lex
 driver is hardened against zero-width matches: if the longest match
@@ -211,7 +211,7 @@ not produce any DFA state with label `i`.
 
 - **Reusing state ids across DFAs.** Every `D_i` has its own state
   numbering starting at 0. If you copy them naively, two states
-  numbered `0` collide. `absorb` allocates a renumbering map; *every*
+  numbered `0` collide. `absorb` allocates a renumbering map; _every_
   edge and every label lookup goes through it.
 - **Forgetting to tag finals.** A trivial bug, but one that wipes out
   pattern provenance. The lexer would still recognise the language but
@@ -238,6 +238,6 @@ not produce any DFA state with label `i`.
 
 The ε-NFA produced here goes straight into
 [subset-construction.md](subset-construction.md) for determinization.
-That's the stage where ambiguity between patterns is *resolved* in
+That's the stage where ambiguity between patterns is _resolved_ in
 favour of the earliest declared one, and where the implicit lex table
 finally takes shape.

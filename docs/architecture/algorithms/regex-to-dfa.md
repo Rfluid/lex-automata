@@ -2,8 +2,8 @@
 
 This is the construction prescribed by the assignment. It builds a DFA
 directly from the regular expression syntax tree, without going through an
-intermediate NFA. Reference: Aho, Lam, Sethi, Ullman — *Compilers: Principles,
-Techniques, and Tools* (the "Dragon Book"), §3.9.5.
+intermediate NFA. Reference: Aho, Lam, Sethi, Ullman — _Compilers: Principles,
+Techniques, and Tools_ (the "Dragon Book"), §3.9.5.
 
 The framework also keeps a Thompson + subset reference path under
 `tests/reference.rs` for cross-validation; that path is never invoked at
@@ -34,15 +34,15 @@ so they never appear in computed transitions.
 For every internal node `n` of the syntax tree, compute three attributes
 bottom-up:
 
-| Node `n`            | `nullable(n)`                      | `firstpos(n)`                                                                  | `lastpos(n)`                                                                  |
-| ------------------- | ---------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| ε leaf              | `true`                             | `∅`                                                                            | `∅`                                                                           |
-| symbol leaf at `i`  | `false`                            | `{i}`                                                                          | `{i}`                                                                         |
-| `c1 \| c2`          | `nullable(c1) ∨ nullable(c2)`      | `firstpos(c1) ∪ firstpos(c2)`                                                  | `lastpos(c1) ∪ lastpos(c2)`                                                   |
-| `c1 · c2`           | `nullable(c1) ∧ nullable(c2)`      | `if nullable(c1) then firstpos(c1) ∪ firstpos(c2) else firstpos(c1)`           | `if nullable(c2) then lastpos(c1) ∪ lastpos(c2) else lastpos(c2)`             |
-| `c1*`               | `true`                             | `firstpos(c1)`                                                                 | `lastpos(c1)`                                                                 |
-| `c1+`               | `nullable(c1)`                     | `firstpos(c1)`                                                                 | `lastpos(c1)`                                                                 |
-| `c1?`               | `true`                             | `firstpos(c1)`                                                                 | `lastpos(c1)`                                                                 |
+| Node `n`           | `nullable(n)`                 | `firstpos(n)`                                                        | `lastpos(n)`                                                      |
+| ------------------ | ----------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| ε leaf             | `true`                        | `∅`                                                                  | `∅`                                                               |
+| symbol leaf at `i` | `false`                       | `{i}`                                                                | `{i}`                                                             |
+| `c1 \| c2`         | `nullable(c1) ∨ nullable(c2)` | `firstpos(c1) ∪ firstpos(c2)`                                        | `lastpos(c1) ∪ lastpos(c2)`                                       |
+| `c1 · c2`          | `nullable(c1) ∧ nullable(c2)` | `if nullable(c1) then firstpos(c1) ∪ firstpos(c2) else firstpos(c1)` | `if nullable(c2) then lastpos(c1) ∪ lastpos(c2) else lastpos(c2)` |
+| `c1*`              | `true`                        | `firstpos(c1)`                                                       | `lastpos(c1)`                                                     |
+| `c1+`              | `nullable(c1)`                | `firstpos(c1)`                                                       | `lastpos(c1)`                                                     |
+| `c1?`              | `true`                        | `firstpos(c1)`                                                       | `lastpos(c1)`                                                     |
 
 `+` and `?` are normalized for clarity: `c+` ≡ `c · c*` and `c?` ≡ `c | &`.
 The implementation handles them directly (table above) to avoid AST rewrites

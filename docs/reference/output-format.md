@@ -16,32 +16,31 @@ Default serialization is JSON. TOML is available via `--format toml`.
 ```jsonc
 {
     "version": 1,
-    "alphabet": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
-                 "A", "B", /* ... */ "z"],
+    "alphabet": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", /* ... */ "z"],
     "start": 0,
     "transitions": [
         // states[i][j] = next state when reading alphabet[j] from state i
         // -1 (or null) means no transition (implicit sink).
-        [1, 1, /* ... */ 1, 2, 2, /* ... */ 2, -1, -1, /* ... */],
+        [1, 1, /* ... */ 1, 2, 2, /* ... */ 2, -1, -1 /* ... */],
         // ... one row per state
     ],
     "finals": {
         // state-id (as string) -> pattern name
         "1": "num",
-        "2": "id"
-    }
+        "2": "id",
+    },
 }
 ```
 
 ### Field reference
 
-| Field         | Type                            | Meaning                                                                |
-| ------------- | ------------------------------- | ---------------------------------------------------------------------- |
-| `version`     | integer                         | Schema version; bump on incompatible changes.                          |
-| `alphabet`    | array of single-char strings    | Sorted, deduplicated input alphabet. Indexes columns of `transitions`. |
-| `start`       | integer                         | Index of the start state.                                              |
-| `transitions` | 2D array of integers            | `transitions[s][c]` is the next state when reading `alphabet[c]` from state `s`. `-1` (or `null`) marks a missing transition. |
-| `finals`      | object {state-id → pattern-id}  | Maps each final state to its winning pattern name (declaration order). |
+| Field         | Type                           | Meaning                                                                                                                       |
+| ------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `version`     | integer                        | Schema version; bump on incompatible changes.                                                                                 |
+| `alphabet`    | array of single-char strings   | Sorted, deduplicated input alphabet. Indexes columns of `transitions`.                                                        |
+| `start`       | integer                        | Index of the start state.                                                                                                     |
+| `transitions` | 2D array of integers           | `transitions[s][c]` is the next state when reading `alphabet[c]` from state `s`. `-1` (or `null`) marks a missing transition. |
+| `finals`      | object {state-id → pattern-id} | Maps each final state to its winning pattern name (declaration order).                                                        |
 
 The implicit sink state is **not** stored. A consumer reading `-1` (or
 `null`) treats it as an immediate "no transition".

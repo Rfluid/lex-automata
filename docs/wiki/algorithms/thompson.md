@@ -12,16 +12,16 @@ subset reference path under `tests/reference.rs` for cross-validation.
 This is also the easiest construction to learn first, which is why it
 appears first here.
 
-> Reference: Aho, Lam, Sethi, Ullman — *Compilers: Principles,
-> Techniques, and Tools* (the "Dragon Book"), §3.7.4.
+> Reference: Aho, Lam, Sethi, Ullman — _Compilers: Principles,
+> Techniques, and Tools_ (the "Dragon Book"), §3.7.4.
 
 ## Cheat sheet
 
-| Input  | A regex `r`.                                                                       |
-| ------ | ---------------------------------------------------------------------------------- |
-| Output | An ε-NFA `N` with one start state and one final state, such that `L(N) = L(r)`.    |
-| Size   | The NFA has at most `2 |r|` states and `4 |r|` transitions.                        |
-| Time   | `O(|r|)` to build, walking the syntax tree once.                                   |
+| Input  | A regex `r`.                                                                    |
+| ------ | ------------------------------------------------------------------------------- | --- | ------------------------------------------ | --- | -------------- |
+| Output | An ε-NFA `N` with one start state and one final state, such that `L(N) = L(r)`. |
+| Size   | The NFA has at most `2                                                          | r   | `states and`4                              | r   | ` transitions. |
+| Time   | `O(                                                                             | r   | )` to build, walking the syntax tree once. |
 
 The "one start, one final" invariant is the key to the construction's
 simplicity: every sub-machine has a single entry and a single exit, so
@@ -196,11 +196,11 @@ Convert the resulting ε-NFA to a DFA using
 [subset construction](subset-construction.md) and compare against the
 DFA produced by [Aho's followpos](aho-followpos.md) on the same regex.
 They should accept exactly the same strings — that's the framework's
-*reference path* check.
+_reference path_ check.
 
 ## Why we don't run the ε-NFA directly
 
-You *could* run the ε-NFA at lex-time. The driver would maintain a set
+You _could_ run the ε-NFA at lex-time. The driver would maintain a set
 of currently-active states and update it character by character. This
 works but has costs:
 
@@ -209,7 +209,7 @@ works but has costs:
 - **Cache locality.** A flat DFA transition table is one indexed read
   per character. An ε-NFA driver visits a hash set of states and
   performs ε-closure repeatedly, which is much harder to predict.
-- **Ambiguity.** Tagging *which pattern* matched is messier when several
+- **Ambiguity.** Tagging _which pattern_ matched is messier when several
   states are simultaneously active.
 
 So in practice we **always** determinize before running. The ε-NFA is
@@ -225,7 +225,7 @@ a build-time intermediate, never a runtime artefact.
   variants use multiple final states with no ε-collapsing; they
   accept the same languages.
 - When the framework's reference path runs Thompson + subset, it
-  intentionally uses *different* state-numbering conventions from Aho's
+  intentionally uses _different_ state-numbering conventions from Aho's
   path so that bugs that depend on numbering don't accidentally pass.
 
 ## Pitfalls
@@ -235,7 +235,7 @@ a build-time intermediate, never a runtime artefact.
   `r`, not arbitrary copies. (The body without the loop is just `ε | r`,
   i.e. `r?`.)
 - **Sharing states between sub-machines.** Each recursive call must
-  allocate *fresh* states. If two sub-NFAs accidentally share an inner
+  allocate _fresh_ states. If two sub-NFAs accidentally share an inner
   state, edges added for one show up in the other and the language is
   no longer the union/concatenation/closure you intended.
 - **Forgetting the ε-edge to the new final in `*`.** Without it, the
@@ -244,7 +244,7 @@ a build-time intermediate, never a runtime artefact.
 ## Where to read more
 
 - Dragon Book §3.7.4 (Thompson's construction).
-- Sipser, *Introduction to the Theory of Computation*, §1.3.
+- Sipser, _Introduction to the Theory of Computation_, §1.3.
 - The framework's implementation lives under
   `tests/reference.rs` (a deliberately separate path from production
   code).

@@ -66,14 +66,14 @@ Use parentheses to override.
 
 ## Symbol literals
 
-| Form               | Meaning                                                      |
-| ------------------ | ------------------------------------------------------------ |
-| `a` (any non-meta) | Literal character.                                           |
-| `&`                | ε (the empty string).                                        |
-| `\<x>`             | Literal `<x>` even if `<x>` is a metacharacter.              |
-| `[a-z]`            | Any character in the inclusive range `a..z`.                 |
-| `[a-zA-Z0-9]`      | Several ranges in the same class — implicit union.           |
-| `[abc]`            | Character set without ranges.                                |
+| Form               | Meaning                                            |
+| ------------------ | -------------------------------------------------- |
+| `a` (any non-meta) | Literal character.                                 |
+| `&`                | ε (the empty string).                              |
+| `\<x>`             | Literal `<x>` even if `<x>` is a metacharacter.    |
+| `[a-z]`            | Any character in the inclusive range `a..z`.       |
+| `[a-zA-Z0-9]`      | Several ranges in the same class — implicit union. |
+| `[abc]`            | Character set without ranges.                      |
 
 Metacharacters that **must** be escaped to be matched literally:
 `* + ? | ( ) [ ] & \`. Inside a `[...]` class, only `]`, `-` (when

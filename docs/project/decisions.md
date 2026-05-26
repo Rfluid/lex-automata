@@ -5,7 +5,7 @@ the context, the chosen option, and the rejected alternatives. New
 decisions are appended; existing ones are not rewritten — they are
 superseded by a new entry that links back.
 
-The format is informal: enough to recover the *why* months later, not
+The format is informal: enough to recover the _why_ months later, not
 enough to be a process tax.
 
 ---
@@ -63,7 +63,7 @@ single lexeme may be a valid match for several patterns. The assignment
 expects a deterministic answer.
 
 **Decision.** Tag each final state of the unioned NFA with the
-*declaration index* of its source definition (Stage 4). At
+_declaration index_ of its source definition (Stage 4). At
 determinization (Stage 5), when a DFA state contains finals from multiple
 definitions, keep the one with the smallest index.
 

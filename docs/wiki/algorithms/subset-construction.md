@@ -2,11 +2,11 @@
 
 Subset construction (a.k.a. **powerset construction**) is the canonical
 way to convert an NFA — with or without ε-transitions — into an
-equivalent DFA. The new DFA's states are *sets of NFA states*: each
+equivalent DFA. The new DFA's states are _sets of NFA states_: each
 DFA state represents the set of NFA states the input could be in given
 the prefix consumed so far.
 
-In this framework, subset construction runs at *Stage 5* of the
+In this framework, subset construction runs at _Stage 5_ of the
 generator pipeline: after the per-pattern DFAs have been combined
 (Stage 4) into one ε-NFA, this stage flattens that ε-NFA back into a
 single deterministic recogniser. It is also used in the cross-validation
@@ -18,19 +18,19 @@ reference path (Thompson + subset).
 
 ## Cheat sheet
 
-| Input    | An ε-NFA `N = (Q, Σ, δ, q0, F)`.                                                |
-| -------- | ------------------------------------------------------------------------------- |
-| Output   | A DFA `D` with `L(D) = L(N)`, where each DFA state is a subset of `Q`.          |
-| Time     | `O(|Σ| · 2^{|Q|})` worst case; typically `O(|Σ| · |Q|^2)` for regex-derived NFAs. |
-| Memory   | One DFA state per *reachable* subset. Worst case `2^{|Q|}`; practically `O(|Q|)`. |
+| Input  | An ε-NFA `N = (Q, Σ, δ, q0, F)`.                                       |
+| ------ | ---------------------------------------------------------------------- | --- | ------------------- | --- | --------------------------- | --- | --- | --- | ---------------------------- |
+| Output | A DFA `D` with `L(D) = L(N)`, where each DFA state is a subset of `Q`. |
+| Time   | `O(                                                                    | Σ   | · 2^{               | Q   | })`worst case; typically`O( | Σ   | ·   | Q   | ^2)` for regex-derived NFAs. |
+| Memory | One DFA state per _reachable_ subset. Worst case `2^{                  | Q   | }`; practically `O( | Q   | )`.                         |
 
 The construction needs three helper operations:
 
-| Helper             | Definition                                                                |
-| ------------------ | ------------------------------------------------------------------------- |
-| `ε-closure(s)`     | All states reachable from `s` by ε-transitions, including `s`.            |
-| `ε-closure(T)`     | `⋃_{s ∈ T} ε-closure(s)`. Lift to a set of states.                        |
-| `move(T, a)`       | All states reachable from any state in `T` by a single `a`-transition.    |
+| Helper         | Definition                                                             |
+| -------------- | ---------------------------------------------------------------------- |
+| `ε-closure(s)` | All states reachable from `s` by ε-transitions, including `s`.         |
+| `ε-closure(T)` | `⋃_{s ∈ T} ε-closure(s)`. Lift to a set of states.                     |
+| `move(T, a)`   | All states reachable from any state in `T` by a single `a`-transition. |
 
 `ε-closure` is the only one specific to ε-NFAs. For ε-free NFAs, take
 `ε-closure(s) = {s}`.
@@ -58,8 +58,8 @@ final states of D = { T ∈ S : T ∩ F ≠ ∅ }
 
 A few remarks:
 
-- The two ε-closures matter. The *outer* one (the start state) handles
-  ε-transitions before we've read anything. The *inner* one (inside the
+- The two ε-closures matter. The _outer_ one (the start state) handles
+  ε-transitions before we've read anything. The _inner_ one (inside the
   loop) handles ε-transitions after each symbol. Forgetting either
   breaks acceptance for inputs whose acceptance hinges on an ε-only
   path.
@@ -151,8 +151,8 @@ are equivalent — leaving the 4-state DFA we expect for `(a|b)*abb`.
 
 ## Tie-breaking and pattern labels
 
-In a *generic* subset construction, NFA final states have no extra
-labels; a DFA state is final iff its subset contains *any* NFA final
+In a _generic_ subset construction, NFA final states have no extra
+labels; a DFA state is final iff its subset contains _any_ NFA final
 state, and that's the end of the story.
 
 In a **lex generator's** subset construction, each NFA final state
@@ -179,7 +179,7 @@ The intuition is the **subset-as-state** reading of NFAs from
 [04-finite-automata.md](../04-finite-automata.md): an NFA on an input
 prefix `w` is "in some set of states", namely all states it could be in
 after some sequence of choices for `w`. Two NFAs with the same set of
-*reachable* subsets behave identically on every input. Subset
+_reachable_ subsets behave identically on every input. Subset
 construction explicitly makes that subset the new DFA state, and the
 ε-closure handles the silent transitions between symbol reads.
 

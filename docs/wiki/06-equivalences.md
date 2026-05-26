@@ -13,7 +13,7 @@ between them are constructive, finite, and implementable. This result is
 **Kleene's theorem**.
 
 The point is not the proof per se. It's that every conversion in the
-proof is *the algorithm* used somewhere in this framework. Once you've
+proof is _the algorithm_ used somewhere in this framework. Once you've
 read this page you'll know where each algorithm fits and what its job is.
 
 ## Cheat sheet
@@ -48,19 +48,19 @@ regex) is mentioned for completeness but not used.
 This is four "iff"s — really eight implications. The proof shows each
 direction is achievable by a finite construction:
 
-| From    | To      | Construction                                              |
-| ------- | ------- | --------------------------------------------------------- |
-| regex   | ε-NFA   | Thompson's construction                                   |
-| regex   | DFA     | Aho's followpos construction *(direct, no NFA)*           |
-| ε-NFA   | NFA     | ε-elimination — replace each ε-edge by *closure*-collapse |
-| NFA     | DFA     | Subset construction (powerset construction)               |
-| DFA     | NFA     | An NFA is just a more general object; a DFA *is* an NFA   |
-| DFA     | regex   | State elimination, or Brzozowski's method                 |
+| From  | To    | Construction                                              |
+| ----- | ----- | --------------------------------------------------------- |
+| regex | ε-NFA | Thompson's construction                                   |
+| regex | DFA   | Aho's followpos construction _(direct, no NFA)_           |
+| ε-NFA | NFA   | ε-elimination — replace each ε-edge by _closure_-collapse |
+| NFA   | DFA   | Subset construction (powerset construction)               |
+| DFA   | NFA   | An NFA is just a more general object; a DFA _is_ an NFA   |
+| DFA   | regex | State elimination, or Brzozowski's method                 |
 
 In the framework we use:
 
 - **regex → DFA via Aho's followpos.** ([algorithms/aho-followpos.md](algorithms/aho-followpos.md))
-- **regex → ε-NFA via Thompson's**, kept as a *cross-check* under
+- **regex → ε-NFA via Thompson's**, kept as a _cross-check_ under
   `tests/reference.rs`. ([algorithms/thompson.md](algorithms/thompson.md))
 - **ε-NFA → DFA via subset construction**, used after the
   ε-union stage. ([algorithms/subset-construction.md](algorithms/subset-construction.md))
@@ -72,7 +72,7 @@ In the framework we use:
   pattern matched. ([algorithms/epsilon-union.md](algorithms/epsilon-union.md))
 
 We do **not** convert DFA → regex anywhere in the framework. It's a
-useful theoretical tool (you would use it to *prove* that some
+useful theoretical tool (you would use it to _prove_ that some
 particular DFA recognises some particular language) but not part of the
 lex-generator pipeline.
 
@@ -81,24 +81,24 @@ lex-generator pipeline.
 A language is just a set of strings. So why represent it five different
 ways? Because each representation is good at different things:
 
-| Representation  | Good at                                                                  | Bad at                              |
-| --------------- | ------------------------------------------------------------------------ | ----------------------------------- |
-| regex           | Concise, human-readable, declarative                                     | Running on input — needs translation |
-| ε-NFA           | Compositional construction (one operator → one graft)                    | Running — many states active at once |
-| NFA             | Slightly easier to determinize than ε-NFA                                | Still parallel; uses sets at runtime |
-| DFA             | Linear-time, constant-memory recognition                                 | Hard to compose; can blow up in size |
-| Minimal DFA     | All of DFA + smallest possible state count                               | Same as DFA                          |
+| Representation | Good at                                               | Bad at                               |
+| -------------- | ----------------------------------------------------- | ------------------------------------ |
+| regex          | Concise, human-readable, declarative                  | Running on input — needs translation |
+| ε-NFA          | Compositional construction (one operator → one graft) | Running — many states active at once |
+| NFA            | Slightly easier to determinize than ε-NFA             | Still parallel; uses sets at runtime |
+| DFA            | Linear-time, constant-memory recognition              | Hard to compose; can blow up in size |
+| Minimal DFA    | All of DFA + smallest possible state count            | Same as DFA                          |
 
 The standard recipe — the one this framework follows — is to use the
-left-hand representations for *building* the recogniser, then translate
-through the chain to the right-hand DFA for *running* it. Each
+left-hand representations for _building_ the recogniser, then translate
+through the chain to the right-hand DFA for _running_ it. Each
 translation is an opportunity to either keep the same language or to
 detect a bug (because the languages must be preserved across every
 arrow).
 
 ## Property: language preservation
 
-Every algorithm in the chain has a non-trivial *correctness theorem*
+Every algorithm in the chain has a non-trivial _correctness theorem_
 attached. When implementing them, the framework relies on:
 
 ```text
@@ -125,14 +125,14 @@ is just one of these constructions:
   to the start of `M2`.
 - **Closure under `*`.** Add a fresh start + final + ε-edges as in the
   Kleene case from [05-epsilon-nfa.md](05-epsilon-nfa.md).
-- **Complement closure.** Run subset construction to get a *total* DFA.
+- **Complement closure.** Run subset construction to get a _total_ DFA.
   Flip the final-state set: `F' = Q \ F`. Done.
-- **Intersection closure.** Build the *product DFA*: states are pairs
+- **Intersection closure.** Build the _product DFA_: states are pairs
   `(q1, q2)`, transitions step in parallel; finals are pairs that are
   final in both. Or: `L1 ∩ L2 = Σ* \ ((Σ* \ L1) ∪ (Σ* \ L2))`, using
   union and complement closures.
 
-Every one of these proofs is also an *algorithm* you could implement.
+Every one of these proofs is also an _algorithm_ you could implement.
 The framework only needs union and a few of the constructions; the
 others are part of the conceptual toolkit you might reach for if the
 framework grew.
@@ -146,11 +146,11 @@ Before continuing, convince yourself that:
 2. An NFA is an ε-NFA. (Just don't use any ε-edges.)
 3. So "ε-NFA" is the most general representation, and "regex" is the
    most concise.
-4. The conversions are *not all* size-preserving. Subset construction
+4. The conversions are _not all_ size-preserving. Subset construction
    can take an NFA with `n` states and produce a DFA with up to `2^n`
    states. That is the worst case; in practice it rarely matters, but
    when it does, it's the explanation.
-5. Minimization is *idempotent*: `minimize(minimize(D))` has exactly
+5. Minimization is _idempotent_: `minimize(minimize(D))` has exactly
    the same number of states as `minimize(D)`.
 
 If those feel right, you have the bird's-eye view. Time to read the
@@ -159,7 +159,7 @@ algorithms in detail.
 ## Up next
 
 Now that we know the four representations are equivalent, the next page
-explains what we *use* them for: a lexical analyzer. After that, the
+explains what we _use_ them for: a lexical analyzer. After that, the
 algorithm pages cover each conversion in detail, with worked examples.
 
 Continue with [07-lexical-analysis.md](07-lexical-analysis.md), then

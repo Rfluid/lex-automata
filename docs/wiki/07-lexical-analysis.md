@@ -7,7 +7,7 @@ a compiler. Its job is mechanical:
 2. Group consecutive characters into the largest meaningful unit it
    knows about.
 3. Tag each unit with which kind of pattern it matched.
-4. Emit the resulting *tokens* to the next compiler phase (the parser).
+4. Emit the resulting _tokens_ to the next compiler phase (the parser).
 5. Report an error if it reaches characters that don't form any valid
    pattern.
 
@@ -22,12 +22,12 @@ real lexers, and how the framework's six pipeline stages fit together.
 
 ## Cheat sheet — terminology
 
-| Term       | Meaning                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| Pattern    | The regex that describes a class of lexemes (e.g. `[a-zA-Z][a-zA-Z0-9]*` is the *id* pattern). |
+| Term       | Meaning                                                                                        |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| Pattern    | The regex that describes a class of lexemes (e.g. `[a-zA-Z][a-zA-Z0-9]*` is the _id_ pattern). |
 | Lexeme     | A specific substring of the source that matches some pattern (e.g. `count`, `42`, `;`).        |
 | Token      | A pair `<lexeme, pattern-name>` — the lexer's output unit.                                     |
-| Token kind | Same as pattern name — the *category* the lexeme belongs to.                                   |
+| Token kind | Same as pattern name — the _category_ the lexeme belongs to.                                   |
 
 The assignment writes tokens as `<lexema, padrão>` and uses
 `<lexema, erro!>` when no pattern matches. We use the same convention.
@@ -40,18 +40,18 @@ So if the input is `count = 42` and the patterns are `id`, `op`, `num`:
 <42, num>
 ```
 
-The lexer doesn't care what `count` *means*. It just classifies it.
+The lexer doesn't care what `count` _means_. It just classifies it.
 
-## What a lexer is *not*
+## What a lexer is _not_
 
 It's worth pinning these down so the scope is clear:
 
 - **Not a parser.** A parser handles nested structure, balanced parens,
   and any rule that requires unbounded memory. Lexers stay regular.
-  Things like "matched parentheses to arbitrary depth" are *not* a
+  Things like "matched parentheses to arbitrary depth" are _not_ a
   lexer's job — they go to the parser.
 - **Not a type-checker.** A lexer says "this is an identifier"; whether
-  it's a *valid* one — declared, well-typed, in scope — is a later
+  it's a _valid_ one — declared, well-typed, in scope — is a later
   phase.
 - **Not aware of meaning.** `if`, `else`, `while`, and most keywords are
   often handled by the lexer in two steps: first match as identifier,
@@ -64,17 +64,17 @@ It's worth pinning these down so the scope is clear:
 The assignment splits the system into two interfaces; the rest of the
 docs follow that split.
 
-### Generator interface — *build the lexer*
+### Generator interface — _build the lexer_
 
 > Input: a file of named regexes (the regex-defs file).
-> Output: a *lex table* (an implicit DFA representation) that can
+> Output: a _lex table_ (an implicit DFA representation) that can
 > be saved and reused.
 
 This is a one-time operation per language. You write the regexes once,
 build the table once, and reuse the table for every program you want to
 tokenize.
 
-### Execution interface — *run the lexer*
+### Execution interface — _run the lexer_
 
 > Input: a lex table + a source text.
 > Output: a list of tokens, plus error tokens for any unmatched
@@ -95,7 +95,7 @@ The standard answers, used by every classical lexer including this one:
 
 ### Longest match (a.k.a. maximal munch)
 
-At every position, take the *longest* prefix of the remaining input
+At every position, take the _longest_ prefix of the remaining input
 that any pattern can match. That's the lexeme.
 
 Why longest? Because shorter prefixes generally turn the input into
@@ -146,13 +146,13 @@ driver does:
 The "earliest declared pattern wins" rule lives in the **determinization
 stage** (Stage 5). When subset construction merges several NFA final
 states into a single DFA state, that DFA state ends up tagged with the
-pattern name of the *earliest declared* original pattern. After that
+pattern name of the _earliest declared_ original pattern. After that
 point, the runtime never has to think about ties — there is exactly one
 pattern label per DFA final state.
 
-This separation is the key idea behind a *fast* lexer. All the policy
-decisions about ambiguity are baked into the DFA at *generation* time.
-At *execution* time the DFA is just a state machine, walked once per
+This separation is the key idea behind a _fast_ lexer. All the policy
+decisions about ambiguity are baked into the DFA at _generation_ time.
+At _execution_ time the DFA is just a state machine, walked once per
 character, no decisions to make.
 
 ## The six stages of the generator, retold
@@ -164,22 +164,22 @@ The pipeline diagram from
 src ─▶ parse ─▶ Aho ─▶ minimize ─▶ ε-union ─▶ subset ─▶ tabulate ─▶ table
 ```
 
-Now that we have the theory, here is *why* each stage is there:
+Now that we have the theory, here is _why_ each stage is there:
 
-| Stage         | Algorithm                  | What it does                                               | Why                                                                   |
-| ------------- | -------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------- |
-| 1. Parse      | Recursive descent          | regex-defs text → list of (name, AST)                      | All later stages take ASTs, not strings.                              |
-| 2. Aho        | followpos construction     | one AST → one DFA                                          | Direct regex → DFA, as the assignment requires.                       |
-| 3. Minimize   | partition refinement       | one DFA → smaller equivalent DFA                           | Keeps the union small.                                                |
-| 4. ε-union    | fresh start + ε-edges      | several DFAs → one ε-NFA                                   | Combines patterns into a single recogniser, preserving labels.        |
-| 5. Subset     | subset construction        | ε-NFA → DFA                                                | The runtime needs determinism; also where tie-breaking happens.        |
-| 6. Tabulate   | array layout               | DFA → flat lex-table struct                                | `O(1)` lookup at runtime.                                              |
+| Stage       | Algorithm              | What it does                          | Why                                                             |
+| ----------- | ---------------------- | ------------------------------------- | --------------------------------------------------------------- |
+| 1. Parse    | Recursive descent      | regex-defs text → list of (name, AST) | All later stages take ASTs, not strings.                        |
+| 2. Aho      | followpos construction | one AST → one DFA                     | Direct regex → DFA, as the assignment requires.                 |
+| 3. Minimize | partition refinement   | one DFA → smaller equivalent DFA      | Keeps the union small.                                          |
+| 4. ε-union  | fresh start + ε-edges  | several DFAs → one ε-NFA              | Combines patterns into a single recogniser, preserving labels.  |
+| 5. Subset   | subset construction    | ε-NFA → DFA                           | The runtime needs determinism; also where tie-breaking happens. |
+| 6. Tabulate | array layout           | DFA → flat lex-table struct           | `O(1)` lookup at runtime.                                       |
 
 Then the runtime adds the seventh stage:
 
-| Stage      | Algorithm        | What it does                                | Why                                              |
-| ---------- | ---------------- | ------------------------------------------- | ------------------------------------------------ |
-| 7. Tokenize | longest-match driver | source text + lex table → list of tokens | Apply the policy decisions above on real input.  |
+| Stage       | Algorithm            | What it does                             | Why                                             |
+| ----------- | -------------------- | ---------------------------------------- | ----------------------------------------------- |
+| 7. Tokenize | longest-match driver | source text + lex table → list of tokens | Apply the policy decisions above on real input. |
 
 Each algorithmic stage has its own page in this wiki, covering theory
 and a worked example, and a corresponding page in

@@ -1,7 +1,7 @@
 # 04 — Finite automata
 
 A **finite automaton** is the simplest model of computation: a tiny
-machine with a finite set of *states*, a single *current* state, and a
+machine with a finite set of _states_, a single _current_ state, and a
 rule for moving from state to state when it reads a symbol. The machine
 reads one input string left-to-right, possibly changing state on every
 symbol, and at the end accepts or rejects the string based on which
@@ -17,19 +17,19 @@ computational engine of every lexer.
 A **deterministic finite automaton** (DFA) is a 5-tuple
 `M = (Q, Σ, δ, q0, F)`:
 
-| Symbol   | Name           | What it is                                                              |
-| -------- | -------------- | ----------------------------------------------------------------------- |
-| `Q`      | State set      | Finite, non-empty.                                                      |
-| `Σ`      | Alphabet       | The input alphabet (same one we've been using).                         |
-| `δ`      | Transition fn  | A function `Q × Σ → Q`. Given a state and a symbol, returns *one* state. |
-| `q0 ∈ Q` | Start state    | Where the machine begins.                                               |
-| `F ⊆ Q`  | Final states   | The accepting states.                                                   |
+| Symbol   | Name          | What it is                                                               |
+| -------- | ------------- | ------------------------------------------------------------------------ |
+| `Q`      | State set     | Finite, non-empty.                                                       |
+| `Σ`      | Alphabet      | The input alphabet (same one we've been using).                          |
+| `δ`      | Transition fn | A function `Q × Σ → Q`. Given a state and a symbol, returns _one_ state. |
+| `q0 ∈ Q` | Start state   | Where the machine begins.                                                |
+| `F ⊆ Q`  | Final states  | The accepting states.                                                    |
 
 A **non-deterministic finite automaton** (NFA) is the same, except `δ`
-is `Q × Σ → 2^Q` — it can return *a set of* possible next states for the
+is `Q × Σ → 2^Q` — it can return _a set of_ possible next states for the
 same input, including the empty set.
 
-The key word in DFA is *deterministic*: from any state and symbol, the
+The key word in DFA is _deterministic_: from any state and symbol, the
 next state is uniquely determined. From an NFA's state and symbol, there
 may be zero, one, or several possible next states, all explored in
 parallel.
@@ -41,7 +41,7 @@ parallel.
 δ̂(q, w·a)  = δ(δ̂(q, w), a)
 ```
 
-`δ̂` ("delta-hat") is the *extended* transition function. It chases
+`δ̂` ("delta-hat") is the _extended_ transition function. It chases
 through a whole string starting from `q`. The DFA **accepts** a string
 `w` iff `δ̂(q0, w) ∈ F` — i.e. starting at the start state and reading
 all of `w` lands you in some final state.
@@ -70,13 +70,13 @@ intermediate states on extra characters; we'll work it out fully in the
 Aho followpos page.)
 
 The crucial point: starting at `q0`, after reading any string `w` you
-land in *exactly one* state, and the question "does `w` belong to the
+land in _exactly one_ state, and the question "does `w` belong to the
 language?" is just "is that state final?".
 
 ## Worked DFA example, by hand
 
-Let's design a DFA over `Σ = {a, b}` that accepts strings *with an even
-number of `a`s*.
+Let's design a DFA over `Σ = {a, b}` that accepts strings _with an even
+number of `a`s_.
 
 ```text
 States: q0 (even a's so far), q1 (odd a's so far).
@@ -112,7 +112,7 @@ shape every regular-language recogniser eventually reduces to.
 An NFA loosens the DFA by letting `δ(q, a)` return any subset of `Q`,
 including `∅`. Acceptance is changed accordingly:
 
-> The NFA **accepts** `w` iff *some* sequence of state choices, one per
+> The NFA **accepts** `w` iff _some_ sequence of state choices, one per
 > input symbol, ends in a final state.
 
 You can read this two ways:
@@ -124,22 +124,22 @@ You can read this two ways:
    given the input so far. It accepts iff that set ever contains a final
    state when the input is exhausted.
 
-The subset reading is the one that drives the *subset construction*
+The subset reading is the one that drives the _subset construction_
 ([algorithms/subset-construction.md](algorithms/subset-construction.md)),
 which converts an NFA to a DFA by treating "set of NFA states" as a
 single DFA state.
 
 ### Why bother with NFAs?
 
-NFAs are *easier to construct* from a regex than DFAs. Thompson's
+NFAs are _easier to construct_ from a regex than DFAs. Thompson's
 construction reads the regex syntax tree bottom-up and produces a small
 NFA in one pass — every regex of size `n` becomes an NFA with at most
-`2n` states. They are also easier to *combine*: gluing two NFAs together
+`2n` states. They are also easier to _combine_: gluing two NFAs together
 (union, concatenation, closure) is a constant-time operation; the same
 operations on DFAs require a full rebuild.
 
-DFAs, on the other hand, are *easier to run*. A DFA on input `w` runs in
-`O(|w|)` time with constant memory. An NFA needs to track a *set* of
+DFAs, on the other hand, are _easier to run_. A DFA on input `w` runs in
+`O(|w|)` time with constant memory. An NFA needs to track a _set_ of
 current states, which is more bookkeeping per step.
 
 So the standard pipeline is: build an NFA (cheap, conceptual), then
@@ -181,7 +181,7 @@ Two DFAs are **equivalent** when they recognise the same language:
 `L(M1) = L(M2)`. Different machines can be equivalent — there are
 infinitely many DFAs for any given regular language.
 
-Among states *within a single DFA*, two states `p` and `q` are
+Among states _within a single DFA_, two states `p` and `q` are
 **equivalent** iff for every string `w`,
 
 ```text
@@ -194,11 +194,11 @@ equivalence class, all states in a block fused into one.
 
 ## How big can a DFA get?
 
-| Source                       | DFA size                                      |
-| ---------------------------- | --------------------------------------------- |
-| NFA with `n` states          | up to `2^n` states (one per non-empty subset) |
-| Regex of size `n` via Aho    | typically `O(n)`; worst case `2^n`            |
-| After minimization           | the *minimum* over all equivalent DFAs        |
+| Source                    | DFA size                                      |
+| ------------------------- | --------------------------------------------- |
+| NFA with `n` states       | up to `2^n` states (one per non-empty subset) |
+| Regex of size `n` via Aho | typically `O(n)`; worst case `2^n`            |
+| After minimization        | the _minimum_ over all equivalent DFAs        |
 
 The exponential blow-up is real but rare in practice. For the patterns a
 lexer cares about, both Aho's construction and subset construction
@@ -208,5 +208,5 @@ produce DFAs of size linear in the regex.
 
 We now have DFAs and NFAs. The next page introduces a small but pivotal
 extension to NFAs: ε-transitions, which let the machine change state
-*without consuming input*. They are the glue we need to compose smaller
+_without consuming input_. They are the glue we need to compose smaller
 NFAs into bigger ones. Continue with [05-epsilon-nfa.md](05-epsilon-nfa.md).

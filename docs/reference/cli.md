@@ -42,12 +42,12 @@ Options:
 
 **Exit codes.**
 
-| Code | Meaning                                                     |
-| ---- | ----------------------------------------------------------- |
-| `0`  | Table written successfully.                                 |
-| `2`  | Parse error in the regex-defs file (line/column reported).  |
-| `3`  | Internal pipeline error (should not happen — file a bug).   |
-| `4`  | I/O error reading `<DEFS>` or writing the output.           |
+| Code | Meaning                                                    |
+| ---- | ---------------------------------------------------------- |
+| `0`  | Table written successfully.                                |
+| `2`  | Parse error in the regex-defs file (line/column reported). |
+| `3`  | Internal pipeline error (should not happen — file a bug).  |
+| `4`  | I/O error reading `<DEFS>` or writing the output.          |
 
 ## `lex-automata run`
 
@@ -68,11 +68,11 @@ Options:
 
 **Exit codes.**
 
-| Code | Meaning                                                     |
-| ---- | ----------------------------------------------------------- |
-| `0`  | All lexemes recognised. (Or `--error-mode continue` and we made it through.) |
+| Code | Meaning                                                                                                     |
+| ---- | ----------------------------------------------------------------------------------------------------------- |
+| `0`  | All lexemes recognised. (Or `--error-mode continue` and we made it through.)                                |
 | `1`  | At least one `<_, erro!>` was emitted. Returned even with `--error-mode continue` so CI can catch failures. |
-| `4`  | I/O error reading `<TABLE>`/`<INPUT>` or writing the output. |
+| `4`  | I/O error reading `<TABLE>`/`<INPUT>` or writing the output.                                                |
 
 ## `lex-automata viz dfa`
 

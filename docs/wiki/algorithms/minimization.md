@@ -1,9 +1,9 @@
 # Algorithm — DFA minimization (partition refinement)
 
-For every regular language there is a *unique* minimum DFA (up to
+For every regular language there is a _unique_ minimum DFA (up to
 state renaming). DFA minimization computes it.
 
-The framework runs minimization at *Stage 3* of the pipeline: each
+The framework runs minimization at _Stage 3_ of the pipeline: each
 per-pattern DFA is shrunk before being unioned with the others. This
 keeps the union small and, in turn, keeps subset construction tractable.
 
@@ -14,16 +14,16 @@ keeps the union small and, in turn, keeps subset construction tractable.
 
 ## Cheat sheet
 
-| Input    | A *total* DFA `D = (Q, Σ, δ, q0, F)`.                                              |
-| -------- | ---------------------------------------------------------------------------------- |
-| Output   | The minimum DFA `D_min` with `L(D_min) = L(D)`, fewest states.                     |
-| Time     | `O(|Σ| · |Q|^2)` (Moore) or `O(|Σ| · |Q| · log |Q|)` (Hopcroft).                   |
-| Pre-req  | `D` must be **total** — every `(state, symbol)` pair has a transition.             |
+| Input   | A _total_ DFA `D = (Q, Σ, δ, q0, F)`.                                  |
+| ------- | ---------------------------------------------------------------------- | --- | --- | --- | ----------------- | --- | --- | --- | ----- | --- | -------------- |
+| Output  | The minimum DFA `D_min` with `L(D_min) = L(D)`, fewest states.         |
+| Time    | `O(                                                                    | Σ   | ·   | Q   | ^2)`(Moore) or`O( | Σ   | ·   | Q   | · log | Q   | )` (Hopcroft). |
+| Pre-req | `D` must be **total** — every `(state, symbol)` pair has a transition. |
 
 The output DFA is unique up to state renaming (a non-trivial theorem,
 sometimes called the **Myhill–Nerode theorem**). Equivalent DFAs
 produced by different routes — Aho's followpos vs. Thompson + subset —
-*will not* generally have the same number of states, but after
+_will not_ generally have the same number of states, but after
 minimization they will, and the resulting state graphs will be
 isomorphic.
 
@@ -51,7 +51,7 @@ the DFA: one new state per class.
 
 Two states are **distinguishable** iff some input string sends one to
 a final state and the other to a non-final state. So `p ≡ q` iff `p`
-and `q` are *not* distinguishable.
+and `q` are _not_ distinguishable.
 
 The reason this dual viewpoint is useful: it gives a fixed-point
 algorithm. Start by saying "every final state is distinguishable from
@@ -106,10 +106,10 @@ We want to compute the equivalence classes of `≡`. The key property:
 > same partition class throughout the algorithm.
 
 In other words: partition refinement only ever splits blocks — it never
-merges them. So the final partition is a *refinement* of the
+merges them. So the final partition is a _refinement_ of the
 true ≡-partition, meaning each true class is contained inside a single
 final block. The other direction (no spurious splits) follows from the
-splitting rule: we only split `Y` when *some* element of `Y` is `≡`-distinguishable
+splitting rule: we only split `Y` when _some_ element of `Y` is `≡`-distinguishable
 from another element of `Y`, witnessed by the splitter `A` and the symbol
 `c`. So the final partition is exactly the ≡-partition.
 
@@ -166,7 +166,7 @@ Take `A = {B}`:
 
 - For `a`: `X = { s : δ(s, a) ∈ {B} } = {A, B, C, D}`. All four states
   go to `B` on `a`. `X` intersects every singleton block but doesn't
-  *split* any of them (each block is fully inside `X`). No change.
+  _split_ any of them (each block is fully inside `X`). No change.
 - For `b`: `X = { s : δ(s, b) ∈ {B} } = ∅`. Nothing.
 
 Worklist is empty. Final partition: `{ {A}, {B}, {C}, {D} }`. Every
@@ -184,8 +184,8 @@ the 4-state DFA above.
 
 ## Edge case: pattern-labelled finals
 
-When minimization runs *after* the union (Stage 5 output) — which the
-default pipeline does *not* do, but the framework supports as an opt-in —
+When minimization runs _after_ the union (Stage 5 output) — which the
+default pipeline does _not_ do, but the framework supports as an opt-in —
 final states carry pattern labels. Two final states with **different
 labels** must not be merged, because that would erase the
 "which-pattern-matched" information.
@@ -204,7 +204,7 @@ exposes this as a flag on the `minimize` function; see
 
 ## Edge case: the input DFA must be total
 
-Partition refinement assumes `δ(s, c)` is defined for *every* state and
+Partition refinement assumes `δ(s, c)` is defined for _every_ state and
 symbol. If the input DFA is partial, the standard fix is to add an
 explicit sink state and route every missing transition there before
 minimizing.

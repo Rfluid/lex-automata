@@ -1,31 +1,31 @@
 # 03 — Regular expressions
 
 A **regular expression** (regex, ER in Portuguese) is a piece of syntax
-that *denotes* a regular language. There is one regex per regular
+that _denotes_ a regular language. There is one regex per regular
 language (up to equivalence), and one regular language per regex.
 
-This page describes the *abstract* regex notation taught in formal
-languages courses, then maps it onto the *concrete* notation this
+This page describes the _abstract_ regex notation taught in formal
+languages courses, then maps it onto the _concrete_ notation this
 framework parses (which is mostly the same, with `&` written for ε).
 For the parser-side specification of the input syntax, read
 [`docs/reference/notation.md`](../reference/notation.md) and
 [`docs/reference/input-format.md`](../reference/input-format.md) — this
-page is about the *meaning*.
+page is about the _meaning_.
 
 ## Cheat sheet
 
-| Regex   | Denoted language `L(r)`                              | Read as                |
-| ------- | ---------------------------------------------------- | ---------------------- |
-| `∅`     | `∅`                                                  | "the empty language"   |
-| `ε` / `&` | `{ε}`                                              | "the empty string"     |
-| `a`     | `{a}` (for any `a ∈ Σ`)                              | "the symbol `a`"       |
-| `r1 \| r2` | `L(r1) ∪ L(r2)`                                  | "`r1` or `r2`"         |
-| `r1 r2` | `L(r1) · L(r2)`                                      | "`r1` then `r2`"       |
-| `r*`    | `L(r)*`                                              | "zero or more `r`"     |
-| `r+`    | `L(r) · L(r)*`                                       | "one or more `r`"      |
-| `r?`    | `L(r) ∪ {ε}`                                         | "optional `r`"         |
-| `[...]` | `{a₁} ∪ {a₂} ∪ …`                                    | "any one of these"     |
-| `(r)`   | `L(r)` — grouping only                               | —                      |
+| Regex      | Denoted language `L(r)` | Read as              |
+| ---------- | ----------------------- | -------------------- |
+| `∅`        | `∅`                     | "the empty language" |
+| `ε` / `&`  | `{ε}`                   | "the empty string"   |
+| `a`        | `{a}` (for any `a ∈ Σ`) | "the symbol `a`"     |
+| `r1 \| r2` | `L(r1) ∪ L(r2)`         | "`r1` or `r2`"       |
+| `r1 r2`    | `L(r1) · L(r2)`         | "`r1` then `r2`"     |
+| `r*`       | `L(r)*`                 | "zero or more `r`"   |
+| `r+`       | `L(r) · L(r)*`          | "one or more `r`"    |
+| `r?`       | `L(r) ∪ {ε}`            | "optional `r`"       |
+| `[...]`    | `{a₁} ∪ {a₂} ∪ …`       | "any one of these"   |
+| `(r)`      | `L(r)` — grouping only  | —                    |
 
 `+` and `?` add no expressive power (they reduce to `r r*` and `r | ε`),
 but they are convenient and commonly supported.
@@ -93,19 +93,19 @@ The framework's parser accepts the following surface syntax (full
 specification: [`docs/reference/input-format.md`](../reference/input-format.md)).
 The differences from the abstract notation above are minor:
 
-| Abstract  | Framework input | Note                                  |
-| --------- | --------------- | ------------------------------------- |
-| `ε`       | `&`             | Course convention.                    |
-| `a | b`   | `a|b`           | Whitespace optional.                  |
-| `a*`      | `a*`            | —                                     |
-| `a+`      | `a+`            | —                                     |
-| `a?`      | `a?`            | —                                     |
-| `(r)`     | `(r)`           | Grouping.                             |
-| `[a-z]`   | `[a-z]`         | Character class.                      |
-| `a` (literal `a`) | `a`     | —                                     |
-| literal `*` | `\*`          | Backslash to escape a metacharacter.  |
+| Abstract          | Framework input | Note                                 |
+| ----------------- | --------------- | ------------------------------------ | --- | -------------------- |
+| `ε`               | `&`             | Course convention.                   |
+| `a                | b`              | `a                                   | b`  | Whitespace optional. |
+| `a*`              | `a*`            | —                                    |
+| `a+`              | `a+`            | —                                    |
+| `a?`              | `a?`            | —                                    |
+| `(r)`             | `(r)`           | Grouping.                            |
+| `[a-z]`           | `[a-z]`         | Character class.                     |
+| `a` (literal `a`) | `a`             | —                                    |
+| literal `*`       | `\*`            | Backslash to escape a metacharacter. |
 
-Each line of the input file is a *named* regex, written `name: regex`.
+Each line of the input file is a _named_ regex, written `name: regex`.
 When the lex generator builds the table it remembers which pattern
 matched which lexeme, so the output token list can say
 `<lexeme, name>`.
@@ -144,14 +144,14 @@ members: `abb`, `aabb`, `babb`, `ababb`. A few non-members: `ε`, `ab`,
 ## How regex maps to a finite automaton — preview
 
 The next two pages introduce finite automata. To preview the bridge
-between the two: there are two classical *constructions* that turn a
+between the two: there are two classical _constructions_ that turn a
 regex into an automaton.
 
-- **Thompson's construction** turns a regex into an *ε-NFA* directly,
+- **Thompson's construction** turns a regex into an _ε-NFA_ directly,
   one operator at a time. It is the easiest to understand and the easiest
   to implement, but the resulting NFA must be determinized before you
   can run it efficiently. ([algorithms/thompson.md](algorithms/thompson.md))
-- **Aho's followpos construction** turns a regex into a DFA *directly*,
+- **Aho's followpos construction** turns a regex into a DFA _directly_,
   skipping the NFA step. It is the construction the assignment requires.
   It is slightly harder to motivate but produces a deterministic
   automaton from the start. ([algorithms/aho-followpos.md](algorithms/aho-followpos.md))
@@ -172,12 +172,12 @@ who come from PCRE-style "regex".
   the formal sense. PCRE supports it because PCRE is not just regex —
   it's a stronger language. Our framework, like every textbook
   treatment, sticks to the formal definition: no backreferences.
-- **`^` and `$` are not regular operators**, they are *anchors* on top of
-  regex. The lex driver matches a *prefix* of the remaining input, so
+- **`^` and `$` are not regular operators**, they are _anchors_ on top of
+  regex. The lex driver matches a _prefix_ of the remaining input, so
   there is no need for them.
-- **Greediness vs. longest match.** The lex driver uses the *longest
-  match* rule: at every position, the longest prefix that some pattern
-  matches wins. That is a property of the *driver*, not of the regex
+- **Greediness vs. longest match.** The lex driver uses the _longest
+  match_ rule: at every position, the longest prefix that some pattern
+  matches wins. That is a property of the _driver_, not of the regex
   itself.
 - **Ambiguity is resolved at lex-generation time.** If two patterns can
   match the same lexeme, the one declared first wins (assignment-mandated
@@ -186,7 +186,7 @@ who come from PCRE-style "regex".
 
 ## Up next
 
-You now have a precise account of what a regex *is* and what it *means*.
-What we don't yet have is a way to *recognise* whether a string belongs
+You now have a precise account of what a regex _is_ and what it _means_.
+What we don't yet have is a way to _recognise_ whether a string belongs
 to `L(r)`. That's the job of finite automata, which we turn to in
 [04-finite-automata.md](04-finite-automata.md).

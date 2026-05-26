@@ -19,11 +19,11 @@ of an end-marker `#`.
 
 ## Cheat sheet
 
-| Input    | A regex `r` (as a parsed AST).                                                  |
-| -------- | ------------------------------------------------------------------------------- |
-| Output   | A DFA `D` with `L(D) = L(r)`.                                                   |
-| Time     | `O(|r| · 2^p)` worst case where `p` = positions; `O(|r|^2)` typical.            |
-| Notation | `&` for ε in the framework / `ε` in math; the algorithm assumes a fresh `#`.    |
+| Input    | A regex `r` (as a parsed AST).                                               |
+| -------- | ---------------------------------------------------------------------------- | --- | ----------------------------------------- | --- | ------------- |
+| Output   | A DFA `D` with `L(D) = L(r)`.                                                |
+| Time     | `O(                                                                          | r   | · 2^p)`worst case where`p`= positions;`O( | r   | ^2)` typical. |
+| Notation | `&` for ε in the framework / `ε` in math; the algorithm assumes a fresh `#`. |
 
 The construction has five conceptual steps:
 
@@ -53,7 +53,7 @@ positions ending at `#` produce a given string?".
 Walk the augmented syntax tree left-to-right. Every non-`ε` leaf gets
 a unique position number `1, 2, …, n`. The position of `#` is `n`.
 
-ε-leaves are *not* assigned positions: they cannot contribute to any
+ε-leaves are _not_ assigned positions: they cannot contribute to any
 string, and treating them as positions would just clutter every set
 with positions that nothing depends on. They contribute `nullable =
 true` and empty `firstpos`/`lastpos`/`followpos` instead — see step 3.
@@ -75,25 +75,25 @@ attributes by structural induction. They're each defined for the
 sub-language of `n`:
 
 - `nullable(n)` — does `L(n)` contain `ε`?
-- `firstpos(n)` — the set of positions that can be the *first* symbol
+- `firstpos(n)` — the set of positions that can be the _first_ symbol
   of some string in `L(n)`.
-- `lastpos(n)`  — the set of positions that can be the *last* symbol
+- `lastpos(n)` — the set of positions that can be the _last_ symbol
   of some string in `L(n)`.
 
 The recurrence:
 
-| Node `n`           | `nullable(n)`                  | `firstpos(n)`                                                        | `lastpos(n)`                                                        |
-| ------------------ | ------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| ε leaf             | `true`                         | `∅`                                                                  | `∅`                                                                 |
-| symbol leaf at `i` | `false`                        | `{i}`                                                                | `{i}`                                                               |
-| `c1 \| c2`         | `nullable(c1) ∨ nullable(c2)`  | `firstpos(c1) ∪ firstpos(c2)`                                        | `lastpos(c1) ∪ lastpos(c2)`                                         |
-| `c1 · c2`          | `nullable(c1) ∧ nullable(c2)`  | `if nullable(c1) then firstpos(c1) ∪ firstpos(c2) else firstpos(c1)` | `if nullable(c2) then lastpos(c1) ∪ lastpos(c2) else lastpos(c2)`   |
-| `c1*`              | `true`                         | `firstpos(c1)`                                                       | `lastpos(c1)`                                                       |
-| `c1+`              | `nullable(c1)`                 | `firstpos(c1)`                                                       | `lastpos(c1)`                                                       |
-| `c1?`              | `true`                         | `firstpos(c1)`                                                       | `lastpos(c1)`                                                       |
+| Node `n`           | `nullable(n)`                 | `firstpos(n)`                                                        | `lastpos(n)`                                                      |
+| ------------------ | ----------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| ε leaf             | `true`                        | `∅`                                                                  | `∅`                                                               |
+| symbol leaf at `i` | `false`                       | `{i}`                                                                | `{i}`                                                             |
+| `c1 \| c2`         | `nullable(c1) ∨ nullable(c2)` | `firstpos(c1) ∪ firstpos(c2)`                                        | `lastpos(c1) ∪ lastpos(c2)`                                       |
+| `c1 · c2`          | `nullable(c1) ∧ nullable(c2)` | `if nullable(c1) then firstpos(c1) ∪ firstpos(c2) else firstpos(c1)` | `if nullable(c2) then lastpos(c1) ∪ lastpos(c2) else lastpos(c2)` |
+| `c1*`              | `true`                        | `firstpos(c1)`                                                       | `lastpos(c1)`                                                     |
+| `c1+`              | `nullable(c1)`                | `firstpos(c1)`                                                       | `lastpos(c1)`                                                     |
+| `c1?`              | `true`                        | `firstpos(c1)`                                                       | `lastpos(c1)`                                                     |
 
 Reading the table: in concatenation, the first symbol of a `c1 · c2`
-string is the first symbol of `c1` *unless `c1` can match ε*, in which
+string is the first symbol of `c1` _unless `c1` can match ε_, in which
 case the first symbol could come from `c2`. Similarly for the last
 symbol. In alternation, both alternatives contribute. Closure leaves
 the body's `firstpos`/`lastpos` unchanged: the first symbol of `r*` is
@@ -111,22 +111,22 @@ position `i` in some string of `L(r')`.
 Initialise every `followpos(i)` to `∅`, then traverse the tree once:
 
 - For every concatenation node `c1 · c2`: for every `i ∈ lastpos(c1)`,
-  add every position in `firstpos(c2)` to `followpos(i)`. *(Because
+  add every position in `firstpos(c2)` to `followpos(i)`. _(Because
   after consuming a string ending at position `i` in `c1`, the next
-  step is something that can start `c2`.)*
+  step is something that can start `c2`.)_
 - For every closure node `c1*` or `c1+`: for every `i ∈ lastpos(c1)`,
-  add every position in `firstpos(c1)` to `followpos(i)`. *(Because
-  after one copy of `c1`, the next step can be a fresh copy of `c1`.)*
+  add every position in `firstpos(c1)` to `followpos(i)`. _(Because
+  after one copy of `c1`, the next step can be a fresh copy of `c1`.)_
 - All other nodes contribute nothing to `followpos`.
 
 `followpos` is the algorithm's heart. Once you have it, you've encoded
-*every possible step* in the regex's left-to-right reading: from any
+_every possible step_ in the regex's left-to-right reading: from any
 position `i`, the symbol you read next at the same level must come
 from some position in `followpos(i)`.
 
 ## Step 5: build the DFA
 
-States of the DFA are *sets of positions*. The start state is
+States of the DFA are _sets of positions_. The start state is
 `firstpos(root)`. Then iteratively:
 
 ```text
@@ -171,20 +171,20 @@ leaf    :   a b   a b b #
 
 Working bottom-up:
 
-| Node                  | `nullable` | `firstpos` | `lastpos` |
-| --------------------- | ---------- | ---------- | --------- |
-| `a` at 1              | F          | {1}        | {1}       |
-| `b` at 2              | F          | {2}        | {2}       |
-| `a | b`               | F          | {1, 2}     | {1, 2}    |
-| `(a | b)*`            | T          | {1, 2}     | {1, 2}    |
-| `a` at 3              | F          | {3}        | {3}       |
-| `(a | b)* · a`        | F          | {1, 2, 3}  | {3}       |
-| `b` at 4              | F          | {4}        | {4}       |
-| `(a | b)* a · b`      | F          | {1, 2, 3}  | {4}       |
-| `b` at 5              | F          | {5}        | {5}       |
-| `(a | b)* a b · b`    | F          | {1, 2, 3}  | {5}       |
-| `#` at 6              | F          | {6}        | {6}       |
-| root: above · #       | F          | {1, 2, 3}  | {6}       |
+| Node            | `nullable`    | `firstpos` | `lastpos` |
+| --------------- | ------------- | ---------- | --------- | ------ |
+| `a` at 1        | F             | {1}        | {1}       |
+| `b` at 2        | F             | {2}        | {2}       |
+| `a              | b`            | F          | {1, 2}    | {1, 2} |
+| `(a             | b)\*`         | T          | {1, 2}    | {1, 2} |
+| `a` at 3        | F             | {3}        | {3}       |
+| `(a             | b)\* · a`     | F          | {1, 2, 3} | {3}    |
+| `b` at 4        | F             | {4}        | {4}       |
+| `(a             | b)\* a · b`   | F          | {1, 2, 3} | {4}    |
+| `b` at 5        | F             | {5}        | {5}       |
+| `(a             | b)\* a b · b` | F          | {1, 2, 3} | {5}    |
+| `#` at 6        | F             | {6}        | {6}       |
+| root: above · # | F             | {1, 2, 3}  | {6}       |
 
 ### `followpos`
 
@@ -274,15 +274,15 @@ This matches the Dragon Book's worked example byte-for-byte.
 The intuition: every accepting string of `L(r')` corresponds to walking
 through positions of the augmented expression — each input symbol is
 "produced" by some leaf. The DFA's state, after reading some prefix `w`,
-is *the set of positions that could produce the next symbol of any
-extension `w'` such that `w w' ∈ L(r')`*.
+is _the set of positions that could produce the next symbol of any
+extension `w'` such that `w w' ∈ L(r')`_.
 
 - Initially, we haven't read anything; the next symbol must be in
   `firstpos(root)`. That's the start state.
 - After reading a symbol `a`, the next symbol could be at any position
   in `followpos(p)` where `p` is one of the positions whose leaf is `a`
-  *and* which was active before. That's exactly the transition rule.
-- Acceptance happens when we're done: the next symbol *could* be the
+  _and_ which was active before. That's exactly the transition rule.
+- Acceptance happens when we're done: the next symbol _could_ be the
   end-marker, i.e. position 6 is in our current state.
 
 The size of the DFA is bounded by `2^n` (subsets of `n` positions) but
@@ -303,7 +303,7 @@ in practice is `O(n)` for typical regex.
   fallback if `c1` is nullable); `lastpos` looks at `c2` first. Read
   the table carefully.
 - **Skipping the closure rule for `+`.** `+` is similar to `*` for
-  `firstpos`/`lastpos` but *not* for `nullable`: `r+` is nullable iff
+  `firstpos`/`lastpos` but _not_ for `nullable`: `r+` is nullable iff
   `r` is, while `r*` is always nullable.
 
 ## Implementation notes (framework)

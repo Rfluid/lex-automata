@@ -11,12 +11,12 @@ A third subcommand visualizes intermediate automata and the final table.
 
 ## Subcommands at a glance
 
-| Command                                            | Purpose                                                                |
-| -------------------------------------------------- | ---------------------------------------------------------------------- |
-| `lex-automata build <regex-defs> --out <table>`    | Compile regular definitions into a lex table.                          |
-| `lex-automata run <table> <input> --out <tokens>`  | Tokenize a source text against a previously built table.               |
-| `lex-automata viz dfa <regex-defs> [--name <id>]`  | Render the DFA for one (or all) regular definitions.                   |
-| `lex-automata viz table <table>`                   | Render the lex table.                                                  |
+| Command                                           | Purpose                                                  |
+| ------------------------------------------------- | -------------------------------------------------------- |
+| `lex-automata build <regex-defs> --out <table>`   | Compile regular definitions into a lex table.            |
+| `lex-automata run <table> <input> --out <tokens>` | Tokenize a source text against a previously built table. |
+| `lex-automata viz dfa <regex-defs> [--name <id>]` | Render the DFA for one (or all) regular definitions.     |
+| `lex-automata viz table <table>`                  | Render the lex table.                                    |
 
 See [reference/cli.md](../reference/cli.md) for full flag documentation.
 

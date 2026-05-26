@@ -3,13 +3,13 @@
 The test suite is layered to match the pipeline. Each layer covers a
 specific surface; failures pinpoint the responsible stage.
 
-| Layer            | Lives in                                      | What it covers                                              |
-| ---------------- | --------------------------------------------- | ----------------------------------------------------------- |
-| Unit tests       | `#[cfg(test)] mod tests` next to each module  | Algorithm-level correctness on small handmade inputs.       |
-| Integration      | `crates/<crate>/tests/`                       | Whole-pipeline behaviour against fixtures.                  |
-| Snapshot         | `tests/snapshots/` (managed by `insta`)       | Stable rendering of DFAs, lex tables, token lists.          |
-| Property         | `crates/lex-automata-core/tests/property.rs`  | Algorithm invariants on randomised inputs.                  |
-| CLI              | `crates/lex-automata-cli/tests/`              | Black-box behaviour of every subcommand.                    |
+| Layer       | Lives in                                     | What it covers                                        |
+| ----------- | -------------------------------------------- | ----------------------------------------------------- |
+| Unit tests  | `#[cfg(test)] mod tests` next to each module | Algorithm-level correctness on small handmade inputs. |
+| Integration | `crates/<crate>/tests/`                      | Whole-pipeline behaviour against fixtures.            |
+| Snapshot    | `tests/snapshots/` (managed by `insta`)      | Stable rendering of DFAs, lex tables, token lists.    |
+| Property    | `crates/lex-automata-core/tests/property.rs` | Algorithm invariants on randomised inputs.            |
+| CLI         | `crates/lex-automata-cli/tests/`             | Black-box behaviour of every subcommand.              |
 
 ## Running the suite
 

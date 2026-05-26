@@ -9,7 +9,7 @@ introduced.
 - **Accept (a string).** A finite automaton accepts a string `w` if,
   starting at the start state and reading all of `w`, it can land in
   some final state. For a DFA this is unique; for an NFA it suffices
-  that *some* sequence of state choices works. See
+  that _some_ sequence of state choices works. See
   [04-finite-automata.md](04-finite-automata.md).
 - **Aho's followpos construction.** A direct regex → DFA construction
   that bypasses the NFA stage. The assignment requires this. See
@@ -20,13 +20,13 @@ introduced.
   containing both `a` and `b`. See
   [03-regular-expressions.md](03-regular-expressions.md).
 - **Ambiguity (in lexing).** When two patterns can match the same
-  lexeme. Resolved by the *first declared pattern wins* rule. See
+  lexeme. Resolved by the _first declared pattern wins_ rule. See
   [07-lexical-analysis.md](07-lexical-analysis.md).
 - **AST (Abstract Syntax Tree).** A tree representation of a parsed
   regex. The framework's regex parser produces an AST that the later
   stages consume. See [03-regular-expressions.md](03-regular-expressions.md).
 - **Automaton.** A finite machine that recognises a language. The plural
-  is *automata*.
+  is _automata_.
 
 ## C
 
@@ -44,19 +44,19 @@ introduced.
   operator, juxtaposition denotes concatenation. See
   [01-foundations.md](01-foundations.md).
 - **Co-reachable.** A state from which some final state can be reached.
-  Non-co-reachable states are *dead*. See
+  Non-co-reachable states are _dead_. See
   [04-finite-automata.md](04-finite-automata.md).
 
 ## D
 
 - **DFA (Deterministic Finite Automaton).** A finite automaton whose
-  transition function returns *exactly one* state per `(state, symbol)`
+  transition function returns _exactly one_ state per `(state, symbol)`
   pair. See [04-finite-automata.md](04-finite-automata.md).
 - **Dead state.** A non-co-reachable state — once you enter, you can
   never reach a final state. Equivalent to a sink. See
   [04-finite-automata.md](04-finite-automata.md).
 - **Determinization.** The act of converting an NFA into an equivalent
-  DFA. The standard algorithm is *subset construction*. See
+  DFA. The standard algorithm is _subset construction_. See
   [algorithms/subset-construction.md](algorithms/subset-construction.md).
 - **Distinguishable (states).** States `p` and `q` are distinguishable
   iff some input string leads one to a final state and the other to a
@@ -110,7 +110,7 @@ introduced.
 
 ## K
 
-- **Kleene closure.** The `*` operator. See *Closure (Kleene)*.
+- **Kleene closure.** The `*` operator. See _Closure (Kleene)_.
 - **Kleene's theorem.** Regex, ε-NFA, NFA, and DFA all describe exactly
   the regular languages. See [06-equivalences.md](06-equivalences.md).
 
@@ -152,7 +152,7 @@ introduced.
 ## N
 
 - **NFA (Non-deterministic Finite Automaton).** A finite automaton
-  whose transition function returns *a set* of next states (possibly
+  whose transition function returns _a set_ of next states (possibly
   empty, possibly several). See
   [04-finite-automata.md](04-finite-automata.md).
 - **Nullable.** In Aho's construction, an attribute on AST nodes:
@@ -171,7 +171,7 @@ introduced.
 - **Position.** In Aho's construction, the index of a non-ε leaf in the
   augmented regex. See
   [algorithms/aho-followpos.md](algorithms/aho-followpos.md).
-- **Powerset construction.** Synonym for *subset construction*.
+- **Powerset construction.** Synonym for _subset construction_.
 - **Prefix.** A string `u` is a prefix of `w` iff `w = uv` for some
   `v`. Includes `ε` and `w`. See
   [01-foundations.md](01-foundations.md).
@@ -238,4 +238,4 @@ introduced.
 
 ## W
 
-- **Word.** Synonym for *string*.
+- **Word.** Synonym for _string_.

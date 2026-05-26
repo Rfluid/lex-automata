@@ -6,15 +6,15 @@ about giving precise names to ordinary objects.
 
 ## Cheat sheet
 
-| Concept   | Notation       | What it is                                                  |
-| --------- | -------------- | ----------------------------------------------------------- |
-| Alphabet  | `Σ` (Sigma)    | A finite, non-empty set of symbols.                         |
-| Symbol    | `a, b, c, …`   | A single element of `Σ`.                                    |
-| String    | `w`            | A finite sequence of symbols from `Σ`. Order matters.       |
-| Empty string | `ε` (or `&`) | The string of length zero.                                  |
-| Length    | `|w|`          | Number of symbols in `w`. `|ε| = 0`.                        |
-| `Σ*`      | "sigma star"   | The set of *all* strings over `Σ`, including `ε`.           |
-| Language  | `L`            | A subset of `Σ*` — i.e. some collection of strings.         |
+| Concept      | Notation     | What it is                                            |
+| ------------ | ------------ | ----------------------------------------------------- | --- | --------------------------- | --- | ----- |
+| Alphabet     | `Σ` (Sigma)  | A finite, non-empty set of symbols.                   |
+| Symbol       | `a, b, c, …` | A single element of `Σ`.                              |
+| String       | `w`          | A finite sequence of symbols from `Σ`. Order matters. |
+| Empty string | `ε` (or `&`) | The string of length zero.                            |
+| Length       | `            | w                                                     | `   | Number of symbols in `w`. ` | ε   | = 0`. |
+| `Σ*`         | "sigma star" | The set of _all_ strings over `Σ`, including `ε`.     |
+| Language     | `L`          | A subset of `Σ*` — i.e. some collection of strings.   |
 
 This codebase writes ε as the literal character **`&`**, because that's
 the convention the assignment uses. The wiki uses `ε` in math and `&` in
@@ -36,7 +36,7 @@ Rust `char`s; character classes like `[a-z]` are just shorthand for
 
 ## Strings
 
-A **string** (a.k.a. *word*) is a finite sequence of symbols. We usually
+A **string** (a.k.a. _word_) is a finite sequence of symbols. We usually
 write it by juxtaposition with no commas, so over `Σ = {a, b}`:
 
 ```text
@@ -57,13 +57,13 @@ followed by `v`. So if `u = ab` and `v = ba`, then `uv = abba`.
 
 Concatenation has these properties:
 
-- *Associative*: `(uv)w = u(vw)`.
-- *Identity element*: `εw = wε = w`. The empty string is the identity.
-- *Not commutative*: `ab ≠ ba`.
+- _Associative_: `(uv)w = u(vw)`.
+- _Identity element_: `εw = wε = w`. The empty string is the identity.
+- _Not commutative_: `ab ≠ ba`.
 
 ### Powers
 
-`w^n` means *`w` concatenated with itself `n` times*:
+`w^n` means _`w` concatenated with itself `n` times_:
 
 - `w^0 = ε`
 - `w^1 = w`
@@ -94,7 +94,7 @@ For `Σ = {a, b}`:
 ```
 
 `Σ+` is the same thing minus `ε`: `Σ+ = Σ* \ {ε}` — the set of
-*non-empty* strings.
+_non-empty_ strings.
 
 ## Languages
 
@@ -103,7 +103,7 @@ collection of strings is a language. Different examples:
 
 - `L = ∅` — the empty language. No strings.
 - `L = {ε}` — the language whose only string is the empty string.
-  *(These are not the same!)*
+  _(These are not the same!)_
 - `L = {a, ab, abb, abbb, abbbb, …}` — strings starting with `a` followed
   by zero or more `b`s.
 - `L = { w ∈ {a,b}* : |w| is even }` — all even-length strings.
@@ -119,19 +119,19 @@ language; so is `L = ∅`.
 We can combine languages just like we combine sets, plus a couple of
 operations specific to strings:
 
-| Operation       | Definition                                              | Notation       |
-| --------------- | ------------------------------------------------------- | -------------- |
-| Union           | strings in *either* `L1` or `L2`                        | `L1 ∪ L2`      |
-| Intersection    | strings in *both*                                       | `L1 ∩ L2`      |
-| Complement      | `Σ*` minus `L`                                          | `L̄` or `Σ* \ L` |
-| Concatenation   | `{ uv : u ∈ L1, v ∈ L2 }`                              | `L1 · L2` or `L1 L2` |
-| Power           | `L^0 = {ε}`, `L^n = L · L^{n-1}`                       | `L^n`          |
-| Kleene closure  | `L^0 ∪ L^1 ∪ L^2 ∪ …` — zero or more copies            | `L*`           |
-| Positive closure | `L^1 ∪ L^2 ∪ …` — one or more copies                   | `L+`           |
+| Operation        | Definition                                  | Notation             |
+| ---------------- | ------------------------------------------- | -------------------- |
+| Union            | strings in _either_ `L1` or `L2`            | `L1 ∪ L2`            |
+| Intersection     | strings in _both_                           | `L1 ∩ L2`            |
+| Complement       | `Σ*` minus `L`                              | `L̄` or `Σ* \ L`      |
+| Concatenation    | `{ uv : u ∈ L1, v ∈ L2 }`                   | `L1 · L2` or `L1 L2` |
+| Power            | `L^0 = {ε}`, `L^n = L · L^{n-1}`            | `L^n`                |
+| Kleene closure   | `L^0 ∪ L^1 ∪ L^2 ∪ …` — zero or more copies | `L*`                 |
+| Positive closure | `L^1 ∪ L^2 ∪ …` — one or more copies        | `L+`                 |
 
 A few worth pausing on:
 
-- **Concatenation of languages** is *every possible* concatenation, one
+- **Concatenation of languages** is _every possible_ concatenation, one
   string from each set. If `L1 = {a, b}` and `L2 = {c, d}` then
   `L1 · L2 = {ac, ad, bc, bd}`.
 - **`L*`** is the most important operation in the wiki. It contains `ε`
@@ -140,8 +140,8 @@ A few worth pausing on:
   is `{ε}`, because `L^0 = {ε}` always).
 
 These three operations — **union**, **concatenation**, and **Kleene
-closure** — are exactly the operations we'll need to build *regular
-expressions* in [03-regular-expressions.md](03-regular-expressions.md).
+closure** — are exactly the operations we'll need to build _regular
+expressions_ in [03-regular-expressions.md](03-regular-expressions.md).
 
 ## Sanity check
 

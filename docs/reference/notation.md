@@ -7,23 +7,23 @@ non-traditional convention: ε (the empty string) is written **`&`**, not
 
 ## Symbols
 
-| Symbol | Meaning                                          | Example                  |
-| ------ | ------------------------------------------------ | ------------------------ |
-| `&`    | ε — the empty string.                            | `a?` ≡ `a \| &`          |
-| `[…]`  | Character class (union of literals and ranges).  | `[a-zA-Z0-9_]`           |
-| `…-…`  | Inclusive range inside a character class.        | `[a-z]`, `[0-9]`         |
-| `(…)`  | Grouping.                                        | `a(b\|c)`                |
-| `\<x>` | Literal `<x>` (escapes a metacharacter).         | `\*` matches a literal `*` |
+| Symbol | Meaning                                         | Example                    |
+| ------ | ----------------------------------------------- | -------------------------- |
+| `&`    | ε — the empty string.                           | `a?` ≡ `a \| &`            |
+| `[…]`  | Character class (union of literals and ranges). | `[a-zA-Z0-9_]`             |
+| `…-…`  | Inclusive range inside a character class.       | `[a-z]`, `[0-9]`           |
+| `(…)`  | Grouping.                                       | `a(b\|c)`                  |
+| `\<x>` | Literal `<x>` (escapes a metacharacter).        | `\*` matches a literal `*` |
 
 ## Operators (highest → lowest precedence)
 
-| Operator | Arity   | Meaning                          | Example          |
-| -------- | ------- | -------------------------------- | ---------------- |
-| `*`      | postfix | Kleene closure (zero or more).   | `a*`             |
-| `+`      | postfix | Positive closure (one or more).  | `a+`             |
-| `?`      | postfix | Optional (zero or one).          | `a?`             |
-|  juxt.   | binary  | Concatenation.                   | `ab`             |
-| `\|`     | binary  | Alternation (union).             | `a \| b`         |
+| Operator | Arity   | Meaning                         | Example  |
+| -------- | ------- | ------------------------------- | -------- |
+| `*`      | postfix | Kleene closure (zero or more).  | `a*`     |
+| `+`      | postfix | Positive closure (one or more). | `a+`     |
+| `?`      | postfix | Optional (zero or one).         | `a?`     |
+| juxt.    | binary  | Concatenation.                  | `ab`     |
+| `\|`     | binary  | Alternation (union).            | `a \| b` |
 
 Concatenation has higher precedence than alternation, so `ab|c` parses as
 `(ab)|c`. Use parentheses when in doubt.
@@ -79,11 +79,11 @@ grammar.
 
 ## Worked translations
 
-| Course notation                    | Framework input             |
-| ---------------------------------- | --------------------------- |
-| `[a-zA-Z]([a-zA-Z] \| [0-9])*`     | `[a-zA-Z]([a-zA-Z]\|[0-9])*` |
-| `[1-9]([0-9])* \| 0`               | `[1-9]([0-9])* \| 0`        |
-| `a?(a \| b)+`                      | `a?(a\|b)+`                 |
-| `(a \| ε)b`                        | `(a\|&)b`                   |
-| literal `*`                        | `\*`                        |
-| literal `&`                        | `\&`                        |
+| Course notation                | Framework input              |
+| ------------------------------ | ---------------------------- |
+| `[a-zA-Z]([a-zA-Z] \| [0-9])*` | `[a-zA-Z]([a-zA-Z]\|[0-9])*` |
+| `[1-9]([0-9])* \| 0`           | `[1-9]([0-9])* \| 0`         |
+| `a?(a \| b)+`                  | `a?(a\|b)+`                  |
+| `(a \| ε)b`                    | `(a\|&)b`                    |
+| literal `*`                    | `\*`                         |
+| literal `&`                    | `\&`                         |

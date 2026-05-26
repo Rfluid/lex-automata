@@ -36,7 +36,7 @@ Everything else — states, alphabet, start, finals — is the same.
 
 The central definition you need to be comfortable with is **ε-closure**.
 For a single state `s`, `ε-closure(s)` is the set of every state
-reachable from `s` *only* by ε-transitions, including `s` itself.
+reachable from `s` _only_ by ε-transitions, including `s` itself.
 
 ```text
 ε-closure(s) = { s } ∪ { t : there is a path s →ε→ t1 →ε→ … →ε→ t through ε-edges }
@@ -91,7 +91,7 @@ DFAs. The proof is constructive: the **subset construction** (in
 converts an ε-NFA directly to a DFA by treating each "set of NFA
 states, including ε-closure" as a single DFA state.
 
-The take-away: ε-transitions are a *convenience for construction*. They
+The take-away: ε-transitions are a _convenience for construction_. They
 don't let the machine recognise more languages, but they make it
 straightforward to build the machine compositionally from a regex.
 
@@ -123,7 +123,7 @@ new machine accepts `w1 w2` iff `M1` accepts `w1` and `M2` accepts `w2`.
 
 Add a fresh start state with ε-edges to both `M1`'s and `M2`'s start
 states, and a fresh final state with ε-edges from both old finals. The
-new machine accepts a string iff *either* sub-machine accepts it.
+new machine accepts a string iff _either_ sub-machine accepts it.
 
 ### Kleene closure `r*`
 
@@ -196,11 +196,11 @@ If a sub-regex like `(ε)*` is built naively, you can end up with an
 reachability — visit each state once), but a hand-written algorithm can
 loop forever if it doesn't keep a visited set.
 
-### ε-closure must be applied *both* before stepping and after stepping
+### ε-closure must be applied _both_ before stepping and after stepping
 
 Strictly speaking the recurrence in the cheat sheet only applies it
-after stepping; the *initial* set is `ε-closure({q0})`, which applies it
-*before* stepping. Forgetting either breaks acceptance for inputs that
+after stepping; the _initial_ set is `ε-closure({q0})`, which applies it
+_before_ stepping. Forgetting either breaks acceptance for inputs that
 end with an ε-only path to a final state.
 
 The pattern subset construction codes always look like:

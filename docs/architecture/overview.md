@@ -2,10 +2,10 @@
 
 `lex-automata` is a two-crate Cargo workspace:
 
-| Crate                | Role                                                              |
-| -------------------- | ----------------------------------------------------------------- |
-| `lex-automata-core`  | Pure library. Types, algorithms, no filesystem or process I/O.    |
-| `lex-automata-cli`   | `clap`-based binary `lex-automata`. All filesystem and stdio I/O. |
+| Crate               | Role                                                              |
+| ------------------- | ----------------------------------------------------------------- |
+| `lex-automata-core` | Pure library. Types, algorithms, no filesystem or process I/O.    |
+| `lex-automata-cli`  | `clap`-based binary `lex-automata`. All filesystem and stdio I/O. |
 
 The split keeps the algorithms unit-testable on `&str` / iterators / readers,
 with the CLI as a thin shell that translates files into in-memory values and
