@@ -13,7 +13,7 @@ phase from "in progress" to "done".
 - Workspace `Cargo.toml` with two empty members: `lex-automata-core`,
   `lex-automata-cli`.
 - Documentation backbone under `docs/`.
-- CI workflows, pre-PR scripts, Makefile.
+- CI workflows, pre-PR scripts, justfile.
 - README, CONTRIBUTING, LICENSE.
 
 **Exit criterion.** `cargo build --workspace` succeeds on an empty workspace

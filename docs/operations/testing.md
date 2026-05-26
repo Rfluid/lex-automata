@@ -14,8 +14,9 @@ specific surface; failures pinpoint the responsible stage.
 ## Running the suite
 
 ```bash
-make test                # everything, mirrors CI
-cargo test --workspace --locked     # equivalent
+just test                # everything, mirrors CI
+just test-tokenizer      # just the regex tokenizer
+cargo test --workspace --locked     # equivalent to `just test`
 cargo test -p lex-automata-core     # just the library
 cargo test -p lex-automata-cli      # just the CLI
 cargo test --test property          # just the property suite
@@ -138,5 +139,5 @@ gates merges on:
 Run all of them locally with:
 
 ```bash
-make pre-pr-check
+just pre-pr-check
 ```

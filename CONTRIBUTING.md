@@ -29,9 +29,11 @@ must pass before merging.
 The full check suite is wrapped by two scripts that mirror what runs in CI:
 
 ```bash
-make pre-pr        # auto-fixes formatting, then runs every check in waves
-make pre-pr-check  # check-only, exact mirror of the CI workflow
+just pre-pr        # auto-fixes formatting, then runs every check in waves
+just pre-pr-check  # check-only, exact mirror of the CI workflow
 ```
+
+Both wrap the same scripts under `scripts/`. Install [`just`](https://github.com/casey/just) via `cargo install just` or your package manager. Run `just` with no arguments to list all recipes (`fmt`, `lint`, `test`, `test-tokenizer`, `audit`, `build`, `release`, …).
 
 Run them often — they are fast and they fail loudly with hints.
 

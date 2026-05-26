@@ -19,7 +19,7 @@ Active coursework. See [docs/project/roadmap.md](docs/project/roadmap.md) for th
 ├── scripts/                 # Development helpers (pre-PR checks)
 ├── statement/               # Original assignment statement (kept verbatim)
 ├── Cargo.toml               # Workspace manifest
-├── Makefile                 # Common dev commands
+├── justfile                 # Common dev commands
 └── .github/                 # CI, release, security workflows
 ```
 
@@ -53,11 +53,11 @@ Start with [docs/README.md](docs/README.md). Documentation is grouped by purpose
 Local CI mirror:
 
 ```bash
-make pre-pr        # auto-fix + run every check (rustfmt, clippy, tests, gitleaks, audit, release build)
-make pre-pr-check  # check-only — exact mirror of the GitHub Actions workflow
+just pre-pr        # auto-fix + run every check (rustfmt, clippy, tests, gitleaks, audit, release build)
+just pre-pr-check  # check-only — exact mirror of the GitHub Actions workflow
 ```
 
-Common standalone commands: `make fmt | make lint | make test | make audit | make build | make help`.
+Common standalone commands: `just fmt | just lint | just test | just test-tokenizer | just audit | just build`. Run `just` with no arguments to list every recipe.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for branch, commit, and PR conventions.
 
