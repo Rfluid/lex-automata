@@ -1,5 +1,5 @@
 use crate::regex::{
-    Node, ParserError,
+    Node, ParserError, RepeatKind,
     tokenizer::token::{Token, TokenKind},
 };
 
@@ -28,7 +28,31 @@ impl Parser {
     /// Returns a [`ParserError`] for any grammar violation; positions are
     /// 1-based and point at the offending token.
     pub fn parse(&mut self) -> Result<Node, ParserError> {
-        self.atom()
+        self.repetition()
+    }
+
+    fn repetition(&mut self) -> Result<Node, ParserError> {
+        let node = self.atom()?;
+
+        let Some(next_token) = self.peek() else {
+            return Ok(node);
+        };
+
+        match next_token.kind {
+            TokenKind::Star => {
+                self.advance();
+                Ok(Node::Repeat(RepeatKind::ZeroOrMore, Box::new(node)))
+            }
+            TokenKind::Plus => {
+                self.advance();
+                Ok(Node::Repeat(RepeatKind::OneOrMore, Box::new(node)))
+            }
+            TokenKind::Question => {
+                self.advance();
+                Ok(Node::Repeat(RepeatKind::Optional, Box::new(node)))
+            }
+            _ => Ok(node),
+        }
     }
 
     /// Parse a single grammar atom — the lowest level of the grammar.
@@ -153,5 +177,49 @@ mod tests {
     #[test]
     fn escaped_metacharacter_parses_as_literal() {
         assert_eq!(parse("\\*"), Ok(Node::Literal('*')));
+    }
+
+    #[test]
+    fn parses_zero_or_more() {
+        assert_eq!(
+            parse("a*"),
+            Ok(Node::Repeat(
+                RepeatKind::ZeroOrMore,
+                Box::new(Node::Literal('a')),
+            )),
+        );
+    }
+
+    #[test]
+    fn parses_one_or_more() {
+        assert_eq!(
+            parse("a+"),
+            Ok(Node::Repeat(
+                RepeatKind::OneOrMore,
+                Box::new(Node::Literal('a')),
+            )),
+        );
+    }
+
+    #[test]
+    fn parses_optional() {
+        assert_eq!(
+            parse("a?"),
+            Ok(Node::Repeat(
+                RepeatKind::Optional,
+                Box::new(Node::Literal('a')),
+            )),
+        );
+    }
+
+    #[test]
+    fn epsilon_can_be_repeated() {
+        assert_eq!(
+            parse("&*"),
+            Ok(Node::Repeat(
+                RepeatKind::ZeroOrMore,
+                Box::new(Node::Epsilon),
+            )),
+        );
     }
 }
