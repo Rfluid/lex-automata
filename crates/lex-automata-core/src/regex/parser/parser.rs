@@ -28,9 +28,143 @@ impl Parser {
     /// Returns a [`ParserError`] for any grammar violation; positions are
     /// 1-based and point at the offending token.
     pub fn parse(&mut self) -> Result<Node, ParserError> {
-        self.repetition()
+        self.alternation()
     }
 
+    /// Parse an alternation — the outermost grammar layer.
+    ///
+    /// From the EBNF in `docs/reference/input-format.md`:
+    ///
+    /// ```text
+    /// alternation = concatenation { "|" concatenation }
+    /// ```
+    ///
+    /// Algorithm: parse one [`Self::concatenation`] as the left operand,
+    /// then loop. At each iteration peek the next token; if it is `|`,
+    /// consume it and parse another concatenation, folding it into the
+    /// running tree left-associatively as `Node::Alternation(left, right)`.
+    /// Any other token — including end of input, `)`, `]`, or a postfix
+    /// operator left over from a malformed input — breaks the loop and
+    /// hands the cursor back to the caller.
+    ///
+    /// The accumulator pattern gives left-associative shape: `"a|b|c"`
+    /// becomes `Alternation(Alternation(a, b), c)`. The language matches
+    /// either way (alternation is associative and commutative), but the
+    /// AST shape stays stable across snapshot tests.
+    ///
+    /// Note the precedence: by sitting at the *outermost* layer and only
+    /// calling down into [`Self::concatenation`], this function ensures
+    /// `"ab|cd"` parses as `Alternation(Concat(a, b), Concat(c, d))` and
+    /// `"a*|b"` as `Alternation(Repeat(*, a), b)`. Concatenation and
+    /// postfix operators both bind tighter than `|` for free.
+    ///
+    /// # Errors
+    ///
+    /// Propagates any error from [`Self::concatenation`]. A trailing `|`
+    /// surfaces as [`ParserError::UnexpectedEndOfInput`] (the next
+    /// `concatenation()?` tries to parse an atom past the end). A leading
+    /// `|` surfaces as [`ParserError::UnexpectedToken`] from the very
+    /// first `concatenation()?` call.
+    fn alternation(&mut self) -> Result<Node, ParserError> {
+        let mut left = self.concatenation()?;
+
+        loop {
+            let Some(token) = self.peek() else { break };
+
+            if token.kind != TokenKind::Pipe {
+                break;
+            }
+
+            self.advance();
+
+            let right = self.concatenation()?;
+
+            left = Node::Alternation(Box::new(left), Box::new(right));
+        }
+
+        Ok(left)
+    }
+
+    /// Parse a concatenation — one or more juxtaposed repetitions glued
+    /// together with no operator between them.
+    ///
+    /// From the EBNF in `docs/reference/input-format.md`:
+    ///
+    /// ```text
+    /// concatenation = repetition { repetition }
+    /// ```
+    ///
+    /// Algorithm: parse one [`Self::repetition`] as the left operand, then
+    /// loop. At each iteration peek the next token; if it can start
+    /// another atom (per [`TokenKind::can_start_atom`]), parse another
+    /// repetition and fold it into the running tree left-associatively as
+    /// `Node::Concat(left, right)`. Otherwise — including end of input,
+    /// `|`, `)`, `]`, or any postfix operator — break.
+    ///
+    /// The accumulator pattern gives left-associative shape: `"abc"`
+    /// becomes `Concat(Concat(Literal('a'), Literal('b')), Literal('c'))`.
+    /// The language is the same either way, but the AST shape matters for
+    /// downstream snapshot tests and for Aho's followpos construction in
+    /// Phase 2.
+    ///
+    /// Stopping on the "cannot start an atom" set is what makes
+    /// concatenation play nicely with the rest of the grammar: a `|`
+    /// rightfully belongs to the enclosing [`Self::parse`]/alternation
+    /// layer, and a `)`/`]` belongs to whoever opened the matching
+    /// bracket inside [`Self::atom`]. This function never tries to handle
+    /// them itself — it just stops and hands the cursor back.
+    ///
+    /// # Errors
+    ///
+    /// Propagates any error from [`Self::repetition`] (and therefore
+    /// [`Self::atom`]). The leading `repetition()?` makes a completely
+    /// empty input surface as [`ParserError::UnexpectedEndOfInput`].
+    fn concatenation(&mut self) -> Result<Node, ParserError> {
+        let mut left = self.repetition()?;
+
+        loop {
+            let Some(token) = self.peek() else { break };
+
+            if !token.kind.can_start_atom() {
+                break;
+            }
+
+            let right = self.repetition()?;
+
+            left = Node::Concat(Box::new(left), Box::new(right));
+        }
+
+        Ok(left)
+    }
+
+    /// Parse a repetition — an atom optionally followed by one postfix
+    /// operator.
+    ///
+    /// From the EBNF in `docs/reference/input-format.md`:
+    ///
+    /// ```text
+    /// repetition = atom [ "*" | "+" | "?" ]
+    /// ```
+    ///
+    /// Implementation in one line: parse one [`Self::atom`], then peek the
+    /// next token and decide whether to wrap it.
+    ///
+    /// - [`TokenKind::Star`] → [`Node::Repeat`] with [`RepeatKind::ZeroOrMore`].
+    /// - [`TokenKind::Plus`] → [`Node::Repeat`] with [`RepeatKind::OneOrMore`].
+    /// - [`TokenKind::Question`] → [`Node::Repeat`] with [`RepeatKind::Optional`].
+    /// - anything else (or end of input) → return the atom unchanged.
+    ///
+    /// Each operator branch consumes exactly one postfix token. The
+    /// grammar's `[ … ]` means "at most one", so the function never
+    /// consumes a second `*`/`+`/`?` — a doubled postfix like `a**` leaves
+    /// the second `*` in the token stream, where the surrounding
+    /// [`Self::concatenation`] / [`Self::parse`] will reject it as an
+    /// `UnexpectedToken` (`*` cannot start an atom).
+    ///
+    /// # Errors
+    ///
+    /// Propagates any error from [`Self::atom`]; this function itself adds
+    /// no new error paths.
     fn repetition(&mut self) -> Result<Node, ParserError> {
         let node = self.atom()?;
 
@@ -220,6 +354,155 @@ mod tests {
                 RepeatKind::ZeroOrMore,
                 Box::new(Node::Epsilon),
             )),
+        );
+    }
+
+    #[test]
+    fn concatenates_two_literals() {
+        assert_eq!(
+            parse("ab"),
+            Ok(Node::Concat(
+                Box::new(Node::Literal('a')),
+                Box::new(Node::Literal('b')),
+            )),
+        );
+    }
+
+    #[test]
+    fn concatenation_is_left_associative() {
+        // "abc" → Concat(Concat(a, b), c), not Concat(a, Concat(b, c)).
+        assert_eq!(
+            parse("abc"),
+            Ok(Node::Concat(
+                Box::new(Node::Concat(
+                    Box::new(Node::Literal('a')),
+                    Box::new(Node::Literal('b')),
+                )),
+                Box::new(Node::Literal('c')),
+            )),
+        );
+    }
+
+    #[test]
+    fn postfix_operator_binds_tighter_than_concatenation() {
+        // "ab*" → Concat(a, Repeat(*, b)), not Repeat(*, Concat(a, b)).
+        assert_eq!(
+            parse("ab*"),
+            Ok(Node::Concat(
+                Box::new(Node::Literal('a')),
+                Box::new(Node::Repeat(
+                    RepeatKind::ZeroOrMore,
+                    Box::new(Node::Literal('b')),
+                )),
+            )),
+        );
+    }
+
+    #[test]
+    fn postfix_on_left_then_concatenate() {
+        // "a*b" → Concat(Repeat(*, a), b).
+        assert_eq!(
+            parse("a*b"),
+            Ok(Node::Concat(
+                Box::new(Node::Repeat(
+                    RepeatKind::ZeroOrMore,
+                    Box::new(Node::Literal('a')),
+                )),
+                Box::new(Node::Literal('b')),
+            )),
+        );
+    }
+
+    #[test]
+    fn epsilon_participates_in_concatenation() {
+        // "a&b" → Concat(Concat(a, &), b). Epsilon is a valid atom.
+        assert_eq!(
+            parse("a&b"),
+            Ok(Node::Concat(
+                Box::new(Node::Concat(
+                    Box::new(Node::Literal('a')),
+                    Box::new(Node::Epsilon),
+                )),
+                Box::new(Node::Literal('b')),
+            )),
+        );
+    }
+
+    #[test]
+    fn alternates_two_literals() {
+        assert_eq!(
+            parse("a|b"),
+            Ok(Node::Alternation(
+                Box::new(Node::Literal('a')),
+                Box::new(Node::Literal('b')),
+            )),
+        );
+    }
+
+    #[test]
+    fn alternation_is_left_associative() {
+        // "a|b|c" → Alternation(Alternation(a, b), c).
+        assert_eq!(
+            parse("a|b|c"),
+            Ok(Node::Alternation(
+                Box::new(Node::Alternation(
+                    Box::new(Node::Literal('a')),
+                    Box::new(Node::Literal('b')),
+                )),
+                Box::new(Node::Literal('c')),
+            )),
+        );
+    }
+
+    #[test]
+    fn concatenation_binds_tighter_than_alternation() {
+        // "ab|cd" → Alternation(Concat(a, b), Concat(c, d)).
+        assert_eq!(
+            parse("ab|cd"),
+            Ok(Node::Alternation(
+                Box::new(Node::Concat(
+                    Box::new(Node::Literal('a')),
+                    Box::new(Node::Literal('b')),
+                )),
+                Box::new(Node::Concat(
+                    Box::new(Node::Literal('c')),
+                    Box::new(Node::Literal('d')),
+                )),
+            )),
+        );
+    }
+
+    #[test]
+    fn postfix_binds_tighter_than_alternation() {
+        // "a*|b" → Alternation(Repeat(*, a), b).
+        assert_eq!(
+            parse("a*|b"),
+            Ok(Node::Alternation(
+                Box::new(Node::Repeat(
+                    RepeatKind::ZeroOrMore,
+                    Box::new(Node::Literal('a')),
+                )),
+                Box::new(Node::Literal('b')),
+            )),
+        );
+    }
+
+    #[test]
+    fn trailing_pipe_is_unexpected_eof() {
+        // The second concatenation()? tries to parse past end of input.
+        assert_eq!(parse("a|"), Err(ParserError::UnexpectedEndOfInput));
+    }
+
+    #[test]
+    fn leading_pipe_is_unexpected_token() {
+        // The first concatenation()? calls atom() which rejects Pipe.
+        assert_eq!(
+            parse("|a"),
+            Err(ParserError::UnexpectedToken {
+                found: TokenKind::Pipe,
+                line: 1,
+                column: 1,
+            }),
         );
     }
 }
