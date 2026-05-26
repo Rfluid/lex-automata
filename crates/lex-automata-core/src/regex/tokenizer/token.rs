@@ -53,6 +53,15 @@ pub enum TokenKind {
     Epsilon,
 }
 
+impl TokenKind {
+    pub fn can_start_atom(&self) -> bool {
+        matches!(
+            self,
+            TokenKind::Literal(_) | TokenKind::Epsilon | TokenKind::LParen | TokenKind::LBracket
+        )
+    }
+}
+
 /// One [`TokenKind`] tagged with the 1-based `(line, column)` of the first
 /// character of its lexeme in the source. Used by the parser to format
 /// `line:column: message` diagnostics.
