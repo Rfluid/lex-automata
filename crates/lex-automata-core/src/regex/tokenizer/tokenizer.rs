@@ -31,7 +31,8 @@ struct TokenizerState {
 /// # Escapes
 ///
 /// `\<c>` produces a `Literal(c)` token. A trailing `\` with no following
-/// character returns [`TokenError::UnexpectedEndOfInput`].
+/// character returns [`TokenError::TrailingBackslash`], with the position
+/// pointing at the offending backslash.
 ///
 /// # Example
 ///
@@ -68,8 +69,8 @@ impl Tokenizer {
     ///
     /// # Errors
     ///
-    /// Returns [`TokenError::UnexpectedEndOfInput`] if the input ends with
-    /// a lone backslash.
+    /// Returns [`TokenError::TrailingBackslash`] if the input ends with a
+    /// lone backslash.
     pub fn tokenize(&mut self) -> Result<Vec<Token>, TokenError> {
         self.state = TokenizerState { line: 1, column: 1 };
         // `std::mem::take` moves `self.input` out so `iter` borrows the
@@ -95,13 +96,15 @@ impl Tokenizer {
     fn next_token(&mut self, iter: &mut Peekable<Chars>) -> Result<Token, TokenError> {
         let (line, column) = (self.state.line, self.state.column);
 
-        let Some(c) = self.advance(iter) else {
-            return Err(TokenError::UnexpectedEndOfInput);
-        };
+        // Invariant: `tokenize` only calls `next_token` after peeking a
+        // character, so the iterator always has at least one left.
+        let c = self
+            .advance(iter)
+            .expect("next_token invoked with no remaining input");
 
         if c == '\\' {
             let Some(literal) = self.advance(iter) else {
-                return Err(TokenError::UnexpectedEndOfInput);
+                return Err(TokenError::TrailingBackslash { line, column });
             };
             return Ok(Token {
                 kind: TokenKind::Literal(literal),
@@ -210,8 +213,28 @@ mod tests {
     }
 
     #[test]
-    fn trailing_backslash_errors() {
-        assert_eq!(tokenize("\\"), Err(TokenError::UnexpectedEndOfInput));
+    fn trailing_backslash_errors_with_position() {
+        assert_eq!(
+            tokenize("\\"),
+            Err(TokenError::TrailingBackslash { line: 1, column: 1 }),
+        );
+    }
+
+    #[test]
+    fn trailing_backslash_error_carries_post_newline_position() {
+        assert_eq!(
+            tokenize("a\n  \\"),
+            Err(TokenError::TrailingBackslash { line: 2, column: 3 }),
+        );
+    }
+
+    #[test]
+    fn trailing_backslash_error_displays_line_column_message() {
+        let err = tokenize("a\\").unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "1:2: trailing `\\` with no character to escape",
+        );
     }
 
     #[test]

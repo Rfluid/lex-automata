@@ -1,12 +1,15 @@
+use thiserror::Error;
+
 /// Errors produced by the regex tokenizer.
-#[derive(Debug, PartialEq, Eq)]
+///
+/// Every variant carries the 1-based `(line, column)` of the offending
+/// source position. The `Display` impl formats diagnostics as
+/// `line:column: message`, matching the convention documented on
+/// [`crate::regex::token::Token`].
+#[derive(Debug, Error, PartialEq, Eq, Clone)]
 pub enum TokenError {
-    /// The input could not be matched against any `TokenKind` operator.
-    /// Carries the offending lexeme.
-    InvalidToken(String),
-    /// Source ended where the tokenizer expected more input — most often a
-    /// trailing `\` with nothing to escape.
-    UnexpectedEndOfInput,
-    /// A character was encountered that has no tokenization rule.
-    UnexpectedCharacter(char),
+    /// A backslash appeared at the end of input with no character to
+    /// escape. `line`/`column` point at the dangling backslash.
+    #[error("{line}:{column}: trailing `\\` with no character to escape")]
+    TrailingBackslash { line: usize, column: usize },
 }
