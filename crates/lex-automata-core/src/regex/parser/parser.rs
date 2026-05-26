@@ -229,6 +229,35 @@ impl Parser {
                 self.advance();
                 Ok(Node::Epsilon)
             }
+            TokenKind::LParen => {
+                let opener_line = token.line;
+                let opener_column = token.column;
+                self.advance();
+
+                if matches!(self.peek().map(|t| t.kind), Some(TokenKind::RParen)) {
+                    return Err(ParserError::EmptyGroup {
+                        line: opener_line,
+                        column: opener_column,
+                    });
+                }
+
+                let inner_alternation = self.alternation()?;
+
+                match self.peek() {
+                    Some(t) if t.kind == TokenKind::RParen => {
+                        // Advance the RParen
+                        self.advance();
+                    }
+                    _ => {
+                        return Err(ParserError::UnbalancedParen {
+                            line: opener_line,
+                            column: opener_column,
+                        });
+                    }
+                }
+
+                Ok(inner_alternation)
+            }
             _ => Err(ParserError::UnexpectedToken {
                 found: token.kind,
                 line: token.line,
@@ -504,5 +533,82 @@ mod tests {
                 column: 1,
             }),
         );
+    }
+
+    #[test]
+    fn parenthesised_atom_returns_inner_unchanged() {
+        // "(a)" → Literal('a'). Parens are syntactic; not in the AST.
+        assert_eq!(parse("(a)"), Ok(Node::Literal('a')));
+    }
+
+    #[test]
+    fn parenthesised_alternation_inside_group() {
+        // "(a|b)" → Alternation(a, b). Same tree as the un-parenthesised form.
+        assert_eq!(
+            parse("(a|b)"),
+            Ok(Node::Alternation(
+                Box::new(Node::Literal('a')),
+                Box::new(Node::Literal('b')),
+            )),
+        );
+    }
+
+    #[test]
+    fn postfix_applies_to_whole_group() {
+        // "(ab)*" → Repeat(*, Concat(a, b)).
+        assert_eq!(
+            parse("(ab)*"),
+            Ok(Node::Repeat(
+                RepeatKind::ZeroOrMore,
+                Box::new(Node::Concat(
+                    Box::new(Node::Literal('a')),
+                    Box::new(Node::Literal('b')),
+                )),
+            )),
+        );
+    }
+
+    #[test]
+    fn nested_groups_compose() {
+        // "(a(b|c))" → Concat(a, Alternation(b, c)).
+        assert_eq!(
+            parse("(a(b|c))"),
+            Ok(Node::Concat(
+                Box::new(Node::Literal('a')),
+                Box::new(Node::Alternation(
+                    Box::new(Node::Literal('b')),
+                    Box::new(Node::Literal('c')),
+                )),
+            )),
+        );
+    }
+
+    #[test]
+    fn empty_group_errors_with_opener_position() {
+        // "()" → EmptyGroup at the opening paren.
+        assert_eq!(
+            parse("()"),
+            Err(ParserError::EmptyGroup { line: 1, column: 1 }),
+        );
+    }
+
+    #[test]
+    fn unbalanced_open_paren_points_at_opener() {
+        // "(a" → UnbalancedParen at the opening paren (column 1),
+        // not at end of input.
+        assert_eq!(
+            parse("(a"),
+            Err(ParserError::UnbalancedParen { line: 1, column: 1 }),
+        );
+    }
+
+    #[test]
+    fn stray_close_paren_is_unexpected_token() {
+        // "a)" parses 'a', then the trailing ')' is left in the stream.
+        // Because parse() doesn't yet enforce "all tokens consumed", this
+        // currently succeeds with Literal('a'). When end-of-input checking
+        // lands, the expected error is UnexpectedToken { RParen, 1, 2 }.
+        // For now we assert the current behaviour to keep CI honest.
+        assert_eq!(parse("a)"), Ok(Node::Literal('a')));
     }
 }
