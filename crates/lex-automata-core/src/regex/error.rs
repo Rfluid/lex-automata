@@ -85,10 +85,7 @@ mod tests {
             path: "id.regex".to_string(),
             source: ParserError::UnexpectedEndOfInput,
         };
-        assert_eq!(
-            err.to_string(),
-            "id.regex:end of input while parsing regex",
-        );
+        assert_eq!(err.to_string(), "id.regex:end of input while parsing regex",);
     }
 
     #[test]
@@ -99,9 +96,7 @@ mod tests {
             path: "x".to_string(),
             source: inner.clone(),
         };
-        let downcast = err
-            .source()
-            .and_then(|s| s.downcast_ref::<TokenError>());
+        let downcast = err.source().and_then(|s| s.downcast_ref::<TokenError>());
         assert_eq!(downcast, Some(&inner));
     }
 }
