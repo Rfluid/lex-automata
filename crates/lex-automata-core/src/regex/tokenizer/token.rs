@@ -60,6 +60,22 @@ impl TokenKind {
             TokenKind::Literal(_) | TokenKind::Epsilon | TokenKind::LParen | TokenKind::LBracket
         )
     }
+
+    pub fn as_literal_char(&self) -> char {
+        match self {
+            TokenKind::Literal(c) => *c,
+            TokenKind::Pipe => '|',
+            TokenKind::Star => '*',
+            TokenKind::Plus => '+',
+            TokenKind::Question => '?',
+            TokenKind::LParen => '(',
+            TokenKind::RParen => ')',
+            TokenKind::LBracket => '[',
+            TokenKind::RBracket => ']',
+            TokenKind::Dash => '-',
+            TokenKind::Epsilon => '&',
+        }
+    }
 }
 
 /// One [`TokenKind`] tagged with the 1-based `(line, column)` of the first
@@ -125,5 +141,50 @@ mod tests {
         assert!("".parse::<TokenKind>().is_err());
         assert!("**".parse::<TokenKind>().is_err());
         assert!("\\".parse::<TokenKind>().is_err());
+    }
+
+    #[test]
+    fn can_start_atom_accepts_only_atom_starters() {
+        assert!(TokenKind::Literal('a').can_start_atom());
+        assert!(TokenKind::Epsilon.can_start_atom());
+        assert!(TokenKind::LParen.can_start_atom());
+        assert!(TokenKind::LBracket.can_start_atom());
+
+        assert!(!TokenKind::Pipe.can_start_atom());
+        assert!(!TokenKind::Star.can_start_atom());
+        assert!(!TokenKind::Plus.can_start_atom());
+        assert!(!TokenKind::Question.can_start_atom());
+        assert!(!TokenKind::RParen.can_start_atom());
+        assert!(!TokenKind::RBracket.can_start_atom());
+        assert!(!TokenKind::Dash.can_start_atom());
+    }
+
+    #[test]
+    fn as_literal_char_returns_source_character_for_each_variant() {
+        // Locks the operator-as-literal mapping used inside character
+        // classes. Every variant has exactly one source character; a typo
+        // (e.g. RBracket → ')') would surface here immediately.
+        assert_eq!(TokenKind::Literal('x').as_literal_char(), 'x');
+        assert_eq!(TokenKind::Pipe.as_literal_char(), '|');
+        assert_eq!(TokenKind::Star.as_literal_char(), '*');
+        assert_eq!(TokenKind::Plus.as_literal_char(), '+');
+        assert_eq!(TokenKind::Question.as_literal_char(), '?');
+        assert_eq!(TokenKind::LParen.as_literal_char(), '(');
+        assert_eq!(TokenKind::RParen.as_literal_char(), ')');
+        assert_eq!(TokenKind::LBracket.as_literal_char(), '[');
+        assert_eq!(TokenKind::RBracket.as_literal_char(), ']');
+        assert_eq!(TokenKind::Dash.as_literal_char(), '-');
+        assert_eq!(TokenKind::Epsilon.as_literal_char(), '&');
+    }
+
+    #[test]
+    fn as_literal_char_preserves_arbitrary_literal_chars() {
+        // Literal carries data — verify a few non-ASCII / metacharacter
+        // values that the tokenizer may have produced via escape
+        // collapsing or as a plain literal.
+        assert_eq!(TokenKind::Literal(' ').as_literal_char(), ' ');
+        assert_eq!(TokenKind::Literal('\n').as_literal_char(), '\n');
+        assert_eq!(TokenKind::Literal('\\').as_literal_char(), '\\');
+        assert_eq!(TokenKind::Literal('é').as_literal_char(), 'é');
     }
 }
