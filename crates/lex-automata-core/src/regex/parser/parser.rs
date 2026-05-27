@@ -707,4 +707,146 @@ mod tests {
         // For now we assert the current behaviour to keep CI honest.
         assert_eq!(parse("a)"), Ok(Node::Literal('a')));
     }
+
+    #[test]
+    fn single_char_class_returns_bare_literal() {
+        // "[a]" → Literal('a'). No single-branch Alternation.
+        assert_eq!(parse("[a]"), Ok(Node::Literal('a')));
+    }
+
+    #[test]
+    fn two_char_class_alternates() {
+        // "[ab]" → Alternation(a, b).
+        assert_eq!(
+            parse("[ab]"),
+            Ok(Node::Alternation(
+                Box::new(Node::Literal('a')),
+                Box::new(Node::Literal('b')),
+            )),
+        );
+    }
+
+    #[test]
+    fn three_char_class_is_right_folded() {
+        // "[abc]" → Alternation(a, Alternation(b, c)).
+        assert_eq!(
+            parse("[abc]"),
+            Ok(Node::Alternation(
+                Box::new(Node::Literal('a')),
+                Box::new(Node::Alternation(
+                    Box::new(Node::Literal('b')),
+                    Box::new(Node::Literal('c')),
+                )),
+            )),
+        );
+    }
+
+    #[test]
+    fn range_expands_to_same_tree_as_explicit_chars() {
+        // "[a-c]" must produce the exact same AST as "[abc]".
+        assert_eq!(parse("[a-c]"), parse("[abc]"));
+    }
+
+    #[test]
+    fn range_and_singleton_mix() {
+        // "[a-cz]" → Alternation(a, Alternation(b, Alternation(c, z))).
+        assert_eq!(
+            parse("[a-cz]"),
+            Ok(Node::Alternation(
+                Box::new(Node::Literal('a')),
+                Box::new(Node::Alternation(
+                    Box::new(Node::Literal('b')),
+                    Box::new(Node::Alternation(
+                        Box::new(Node::Literal('c')),
+                        Box::new(Node::Literal('z')),
+                    )),
+                )),
+            )),
+        );
+    }
+
+    #[test]
+    fn multiple_adjacent_ranges() {
+        // "[a-bA-B]" → Alternation chain over [a, b, A, B] in order.
+        assert_eq!(
+            parse("[a-bA-B]"),
+            Ok(Node::Alternation(
+                Box::new(Node::Literal('a')),
+                Box::new(Node::Alternation(
+                    Box::new(Node::Literal('b')),
+                    Box::new(Node::Alternation(
+                        Box::new(Node::Literal('A')),
+                        Box::new(Node::Literal('B')),
+                    )),
+                )),
+            )),
+        );
+    }
+
+    #[test]
+    fn operator_token_is_literal_inside_class() {
+        // "[*]" → Literal('*'). The tokenizer emits Star, but inside
+        // a class as_literal_char converts it back to '*'.
+        assert_eq!(parse("[*]"), Ok(Node::Literal('*')));
+    }
+
+    #[test]
+    fn empty_char_class_errors_at_opener() {
+        assert_eq!(
+            parse("[]"),
+            Err(ParserError::EmptyCharClass { line: 1, column: 1 }),
+        );
+    }
+
+    #[test]
+    fn unterminated_char_class_points_at_opener() {
+        // "[a" — EOF before ]. UnbalancedBracket at the opening [.
+        assert_eq!(
+            parse("[a"),
+            Err(ParserError::UnbalancedBracket { line: 1, column: 1 }),
+        );
+    }
+
+    #[test]
+    fn reversed_range_is_invalid() {
+        // "[z-a]" — lo > hi.
+        assert_eq!(
+            parse("[z-a]"),
+            Err(ParserError::InvalidRange {
+                lo: 'z',
+                hi: 'a',
+                line: 1,
+                column: 4,
+            }),
+        );
+    }
+
+    #[test]
+    fn trailing_dash_inside_class_is_invalid() {
+        // "[a-]" — dash followed by ]. Reported as InvalidRange with
+        // hi=']' to match the implementation's diagnostic.
+        assert_eq!(
+            parse("[a-]"),
+            Err(ParserError::InvalidRange {
+                lo: 'a',
+                hi: ']',
+                line: 1,
+                column: 4,
+            }),
+        );
+    }
+
+    #[test]
+    fn leading_dash_inside_class_is_unexpected() {
+        // "[-a]" — strict grammar rejects a leading dash. The Dash
+        // sits at line 1, column 2.
+        assert_eq!(
+            parse("[-a]"),
+            Err(ParserError::UnexpectedToken {
+                found: TokenKind::Dash,
+                line: 1,
+                column: 2,
+            }),
+        );
+    }
 }
