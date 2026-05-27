@@ -258,6 +258,102 @@ impl Parser {
 
                 Ok(inner_alternation)
             }
+            TokenKind::LBracket => {
+                let opener_line = token.line;
+                let opener_column = token.column;
+                self.advance();
+
+                if matches!(self.peek().map(|t| t.kind), Some(TokenKind::RBracket)) {
+                    return Err(ParserError::EmptyCharClass {
+                        line: opener_line,
+                        column: opener_column,
+                    });
+                }
+
+                // Collect chars
+                let mut chars = Vec::new();
+
+                loop {
+                    // Extract first token and check for bad unbalanced bracket
+                    let Some(token) = self.peek() else {
+                        return Err(ParserError::UnbalancedBracket {
+                            line: opener_line,
+                            column: opener_column,
+                        });
+                    };
+
+                    // Closing bracket means we're done
+                    if token.kind == TokenKind::RBracket {
+                        // Advance the RBracket
+                        self.advance();
+                        break;
+                    }
+
+                    // Check for invalid leading dash
+                    if token.kind == TokenKind::Dash {
+                        return Err(ParserError::UnexpectedToken {
+                            found: token.kind,
+                            line: token.line,
+                            column: token.column,
+                        });
+                    }
+
+                    // Extract low end of a potential range
+                    let lo = token.kind.as_literal_char();
+                    self.advance();
+
+                    // If next token is a Dash, parse a range
+                    if matches!(self.peek().map(|t| t.kind), Some(TokenKind::Dash)) {
+                        self.advance(); // past the Dash
+
+                        // Token after the Dash must be a real char
+                        let hi_token = match self.peek() {
+                            Some(t) if t.kind == TokenKind::RBracket => {
+                                return Err(ParserError::InvalidRange {
+                                    lo,
+                                    hi: ']',
+                                    line: t.line,
+                                    column: t.column,
+                                });
+                            }
+                            Some(t) => *t,
+                            None => {
+                                return Err(ParserError::UnbalancedBracket {
+                                    line: opener_line,
+                                    column: opener_column,
+                                });
+                            }
+                        };
+
+                        let hi = hi_token.kind.as_literal_char();
+                        self.advance();
+
+                        if lo > hi {
+                            return Err(ParserError::InvalidRange {
+                                lo,
+                                hi,
+                                line: hi_token.line,
+                                column: hi_token.column,
+                            });
+                        }
+
+                        // Expand the range (ASCII only)
+                        for code in (lo as u8)..=(hi as u8) {
+                            chars.push(code as char);
+                        }
+                    } else {
+                        // No Dash branch - it was single literal
+                        chars.push(lo);
+                    }
+                }
+
+                let mut iter = chars.into_iter().rev();
+                let mut node = Node::Literal(iter.next().unwrap());
+                for c in iter {
+                    node = Node::Alternation(Box::new(Node::Literal(c)), Box::new(node));
+                }
+                Ok(node)
+            }
             _ => Err(ParserError::UnexpectedToken {
                 found: token.kind,
                 line: token.line,
