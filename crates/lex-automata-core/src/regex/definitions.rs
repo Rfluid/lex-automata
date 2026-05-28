@@ -2,6 +2,7 @@ use std::{collections::HashMap, str::Chars, vec::IntoIter};
 
 use crate::regex::{Parser, ParserError, RegexAst, RegexError, TokenError, Tokenizer};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Definition {
     pub name: String,
     pub regex: RegexAst,
@@ -318,5 +319,300 @@ fn shift_parser_error(err: ParserError, base_line: usize, base_column: usize) ->
             }
         }
         ParserError::UnexpectedEndOfInput => ParserError::UnexpectedEndOfInput,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::regex::{Node, RepeatKind, TokenKind};
+
+    /// Build the expected AST for a regex RHS by running the same
+    /// tokenizer + parser the implementation uses. This anchors every
+    /// happy-path test to the source-of-truth grammar rather than to a
+    /// hand-written `Node` tree that would have to be hand-rebuilt every
+    /// time the parser's associativity changes.
+    fn ast(rhs: &str) -> RegexAst {
+        let tokens = Tokenizer::new(rhs.to_string())
+            .tokenize()
+            .expect("tokenizer error in test fixture");
+        Parser::new(tokens)
+            .parse()
+            .expect("parser error in test fixture")
+    }
+
+    // -------- happy paths --------
+
+    #[test]
+    fn parses_single_definition() {
+        let defs = parse_definitions("id: a").unwrap();
+        assert_eq!(
+            defs,
+            vec![Definition {
+                name: "id".to_string(),
+                regex: Node::Literal('a'),
+            }],
+        );
+    }
+
+    #[test]
+    fn parses_example1_id_and_num() {
+        // Exemplo 1 from `docs/reference/input-format.md`.
+        let src = "\
+# Identifiers and numbers (Exemplo 1 from the assignment).
+id:  [a-zA-Z]([a-zA-Z] | [0-9])*
+num: [1-9]([0-9])* | 0
+";
+        let defs = parse_definitions(src).unwrap();
+        assert_eq!(defs.len(), 2);
+        assert_eq!(defs[0].name, "id");
+        assert_eq!(defs[0].regex, ast("[a-zA-Z]([a-zA-Z] | [0-9])*"));
+        assert_eq!(defs[1].name, "num");
+        assert_eq!(defs[1].regex, ast("[1-9]([0-9])* | 0"));
+    }
+
+    #[test]
+    fn parses_example2_er1_and_er2() {
+        // Exemplo 2 from `docs/reference/input-format.md`.
+        let src = "\
+er1: a?(a | b)+
+er2: b?(a | b)+
+";
+        let defs = parse_definitions(src).unwrap();
+        assert_eq!(defs.len(), 2);
+        assert_eq!(defs[0].name, "er1");
+        assert_eq!(defs[0].regex, ast("a?(a | b)+"));
+        assert_eq!(defs[1].name, "er2");
+        assert_eq!(defs[1].regex, ast("b?(a | b)+"));
+    }
+
+    #[test]
+    fn empty_input_yields_no_definitions() {
+        assert_eq!(parse_definitions("").unwrap(), vec![]);
+    }
+
+    #[test]
+    fn blank_lines_are_ignored() {
+        let defs = parse_definitions("\n\nid: a\n\n\nnum: 0\n").unwrap();
+        assert_eq!(defs.len(), 2);
+        assert_eq!(defs[0].name, "id");
+        assert_eq!(defs[1].name, "num");
+    }
+
+    #[test]
+    fn comment_lines_are_ignored() {
+        let defs = parse_definitions("# leading comment\nid: a\n# trailing comment\n").unwrap();
+        assert_eq!(defs.len(), 1);
+        assert_eq!(defs[0].name, "id");
+    }
+
+    #[test]
+    fn leading_whitespace_before_name_is_allowed() {
+        let defs = parse_definitions("   id: a").unwrap();
+        assert_eq!(defs[0].name, "id");
+    }
+
+    #[test]
+    fn whitespace_around_colon_is_allowed() {
+        let defs = parse_definitions("id  :   a").unwrap();
+        assert_eq!(defs[0].name, "id");
+        assert_eq!(defs[0].regex, Node::Literal('a'));
+    }
+
+    #[test]
+    fn whitespace_inside_rhs_is_ignored() {
+        // The tokenizer strips ASCII whitespace; "a | b" and "a|b" must
+        // produce identical ASTs.
+        let with_spaces = parse_definitions("x: a | b").unwrap();
+        let without = parse_definitions("x: a|b").unwrap();
+        assert_eq!(with_spaces, without);
+    }
+
+    #[test]
+    fn definitions_are_returned_in_source_order() {
+        let defs = parse_definitions("c: 1\na: 2\nb: 3").unwrap();
+        let names: Vec<_> = defs.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, vec!["c", "a", "b"]);
+    }
+
+    #[test]
+    fn name_with_underscore_and_dash_is_accepted() {
+        let defs = parse_definitions("my_name-2: a").unwrap();
+        assert_eq!(defs[0].name, "my_name-2");
+    }
+
+    // -------- file-level errors --------
+
+    #[test]
+    fn missing_colon_when_separator_is_a_non_colon_char() {
+        // `id +` — there's no `:`, the `+` is what we hit instead.
+        assert_eq!(
+            parse_definitions("id +"),
+            Err(RegexError::MissingColon { line: 1, column: 4 }),
+        );
+    }
+
+    #[test]
+    fn missing_colon_when_line_ends_after_the_name() {
+        // `id` — no `:` at all. Column points at the position right after
+        // the last name character (where the colon was expected).
+        assert_eq!(
+            parse_definitions("id"),
+            Err(RegexError::MissingColon { line: 1, column: 3 }),
+        );
+    }
+
+    #[test]
+    fn missing_colon_reports_line_after_blank_and_comment_skips() {
+        // Verify the line counter doesn't desync when blanks/comments
+        // precede the error.
+        assert_eq!(
+            parse_definitions("\n# c\nid"),
+            Err(RegexError::MissingColon { line: 3, column: 3 }),
+        );
+    }
+
+    #[test]
+    fn duplicate_name_reports_first_declaration_line() {
+        assert_eq!(
+            parse_definitions("id: a\nid: b"),
+            Err(RegexError::DuplicateName {
+                name: "id".to_string(),
+                line: 2,
+                column: 1,
+                first_line: 1,
+            }),
+        );
+    }
+
+    #[test]
+    fn invalid_name_starts_with_digit() {
+        assert_eq!(
+            parse_definitions("1foo: a"),
+            Err(RegexError::InvalidName {
+                name: "1".to_string(),
+                line: 1,
+                column: 1,
+            }),
+        );
+    }
+
+    #[test]
+    fn invalid_name_contains_illegal_char() {
+        // `!` is not in the name char class. The reported name includes
+        // the offender so the user can see what tripped the check.
+        assert_eq!(
+            parse_definitions("fo!o: a"),
+            Err(RegexError::InvalidName {
+                name: "fo!".to_string(),
+                line: 1,
+                column: 1,
+            }),
+        );
+    }
+
+    #[test]
+    fn reserved_name_erro_bang_is_rejected() {
+        // `erro!` is reserved for the error-token sentinel in the output
+        // format (see `docs/reference/input-format.md`). It is rejected
+        // naturally because `!` is not a name character.
+        assert_eq!(
+            parse_definitions("erro!: a"),
+            Err(RegexError::InvalidName {
+                name: "erro!".to_string(),
+                line: 1,
+                column: 1,
+            }),
+        );
+    }
+
+    // -------- token / parser errors are wrapped with file-level positions --------
+
+    #[test]
+    fn wraps_token_error_with_file_line_and_column() {
+        // Trailing `\` on the third non-skipped line. The tokenizer would
+        // report (1, 3) inside the RHS; the wrapper must shift to the
+        // file-level (3, 5).
+        //
+        // Line 3 is `c: z\` — `c`=1, `:`=2, ` `=3, `z`=4, `\`=5.
+        let src = "a: x\nb: y\nc: z\\";
+        assert_eq!(
+            parse_definitions(src),
+            Err(RegexError::Token {
+                source: TokenError::TrailingBackslash { line: 3, column: 5 },
+            }),
+        );
+    }
+
+    #[test]
+    fn wraps_parser_error_with_file_line_and_column() {
+        // `d: (a` on line 4. The unmatched `(` is at file column 4.
+        let src = "a: x\nb: y\nc: z\nd: (a";
+        assert_eq!(
+            parse_definitions(src),
+            Err(RegexError::Parser {
+                source: ParserError::UnbalancedParen { line: 4, column: 4 },
+            }),
+        );
+    }
+
+    #[test]
+    fn wraps_parser_error_for_dangling_postfix_in_rhs() {
+        // `id: *` — the `*` cannot start an atom; surfaces as
+        // UnexpectedToken at the column of the `*`.
+        assert_eq!(
+            parse_definitions("id: *"),
+            Err(RegexError::Parser {
+                source: ParserError::UnexpectedToken {
+                    found: TokenKind::Star,
+                    line: 1,
+                    column: 5,
+                },
+            }),
+        );
+    }
+
+    #[test]
+    fn empty_rhs_surfaces_unexpected_end_of_input() {
+        // `id:` with nothing after the colon — the parser sees an empty
+        // token stream and returns UnexpectedEndOfInput (no position).
+        assert_eq!(
+            parse_definitions("id:"),
+            Err(RegexError::Parser {
+                source: ParserError::UnexpectedEndOfInput,
+            }),
+        );
+    }
+
+    #[test]
+    fn parser_error_on_second_line_uses_second_line_number() {
+        // A clean first line followed by a malformed second line. Verifies
+        // the line counter advances correctly across successful lines.
+        //
+        // Line 2 is `bad: [z-a]` — the invalid range `z-a` has `lo > hi`.
+        // The parser reports the position of `hi`, which is the `a` at
+        // RHS column 9 → file column 11.
+        let src = "good: a\nbad: [z-a]";
+        assert_eq!(
+            parse_definitions(src),
+            Err(RegexError::Parser {
+                source: ParserError::InvalidRange {
+                    lo: 'z',
+                    hi: 'a',
+                    line: 2,
+                    column: 9,
+                },
+            }),
+        );
+    }
+
+    #[test]
+    fn repeat_kind_round_trips_through_definitions() {
+        // Sanity: a postfix operator survives the file-level pass intact.
+        let defs = parse_definitions("p: a*").unwrap();
+        assert_eq!(
+            defs[0].regex,
+            Node::Repeat(RepeatKind::ZeroOrMore, Box::new(Node::Literal('a'))),
+        );
     }
 }
