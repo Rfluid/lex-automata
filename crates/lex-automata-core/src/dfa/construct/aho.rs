@@ -609,7 +609,10 @@ mod tests {
     #[test]
     fn props_of_plus_inherits_nullability_from_body() {
         // a+ → body 'a' is not nullable, so a+ is not nullable.
-        assert_eq!(compute_props(&pplus(plit('a', 1))), props(false, &[1], &[1]));
+        assert_eq!(
+            compute_props(&pplus(plit('a', 1))),
+            props(false, &[1], &[1])
+        );
         // (a*)+ → body a* IS nullable, so the plus is also nullable.
         assert_eq!(
             compute_props(&pplus(pstar(plit('a', 1)))),

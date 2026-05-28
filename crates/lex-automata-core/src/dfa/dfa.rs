@@ -65,7 +65,10 @@ impl Dfa {
         accepting: BTreeSet<usize>,
         transitions: HashMap<TransitionArguments, usize>,
     ) -> Self {
-        debug_assert!(start < states, "start state {start} out of range 0..{states}");
+        debug_assert!(
+            start < states,
+            "start state {start} out of range 0..{states}"
+        );
         debug_assert!(
             accepting.iter().all(|&s| s < states),
             "accepting set contains an out-of-range state",
@@ -142,11 +145,8 @@ impl Dfa {
     /// Transitions sorted by `(source state, symbol)`. Useful for
     /// deterministic display and snapshot testing.
     pub fn sorted_transitions(&self) -> Vec<((usize, char), usize)> {
-        let mut out: Vec<((usize, char), usize)> = self
-            .transitions
-            .iter()
-            .map(|(&k, &v)| (k, v))
-            .collect();
+        let mut out: Vec<((usize, char), usize)> =
+            self.transitions.iter().map(|(&k, &v)| (k, v)).collect();
         out.sort_by_key(|&((s, c), _)| (s, c));
         out
     }
@@ -228,21 +228,12 @@ mod tests {
 
     #[test]
     fn sorted_transitions_returns_stable_order() {
-        let transitions: HashMap<TransitionArguments, usize> = HashMap::from([
-            ((1, 'b'), 0),
-            ((0, 'a'), 1),
-            ((1, 'a'), 1),
-            ((0, 'b'), 0),
-        ]);
+        let transitions: HashMap<TransitionArguments, usize> =
+            HashMap::from([((1, 'b'), 0), ((0, 'a'), 1), ((1, 'a'), 1), ((0, 'b'), 0)]);
         let dfa = Dfa::new(2, 0, BTreeSet::from([1]), transitions);
         assert_eq!(
             dfa.sorted_transitions(),
-            vec![
-                ((0, 'a'), 1),
-                ((0, 'b'), 0),
-                ((1, 'a'), 1),
-                ((1, 'b'), 0),
-            ],
+            vec![((0, 'a'), 1), ((0, 'b'), 0), ((1, 'a'), 1), ((1, 'b'), 0),],
         );
     }
 
