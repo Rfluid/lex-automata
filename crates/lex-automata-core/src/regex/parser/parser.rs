@@ -17,6 +17,15 @@ pub struct Parser {
 
 impl Parser {
     /// Create a new parser positioned at the first token.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use lex_automata_core::regex::{Parser, Tokenizer};
+    ///
+    /// let tokens = Tokenizer::new("a".to_string()).tokenize().unwrap();
+    /// let _parser = Parser::new(tokens);
+    /// ```
     pub fn new(tokens: Vec<Token>) -> Self {
         Parser { tokens, pos: 0 }
     }
@@ -27,6 +36,19 @@ impl Parser {
     ///
     /// Returns a [`ParserError`] for any grammar violation; positions are
     /// 1-based and point at the offending token.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use lex_automata_core::regex::{Node, Parser, RepeatKind, Tokenizer};
+    ///
+    /// let tokens = Tokenizer::new("a*".to_string()).tokenize().unwrap();
+    /// let ast = Parser::new(tokens).parse().unwrap();
+    /// assert_eq!(
+    ///     ast,
+    ///     Node::Repeat(RepeatKind::ZeroOrMore, Box::new(Node::Literal('a'))),
+    /// );
+    /// ```
     pub fn parse(&mut self) -> Result<Node, ParserError> {
         self.alternation()
     }

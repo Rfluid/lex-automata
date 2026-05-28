@@ -2,6 +2,24 @@ use std::{collections::HashMap, str::Chars, vec::IntoIter};
 
 use crate::regex::{Parser, ParserError, RegexAst, RegexError, TokenError, Tokenizer};
 
+/// One named regex pulled out of a definitions file.
+///
+/// The `name` matches the grammar `letter { letter | digit | "_" | "-" }`
+/// from [`docs/reference/input-format.md`](../../../../../docs/reference/input-format.md);
+/// `regex` is the AST produced by [`crate::regex::Parser`] for the
+/// right-hand side. The position of the definition in the returned
+/// `Vec<Definition>` is its `declaration_index` — Phase 4's ε-union uses
+/// it for tie-breaking in Phase 5's subset construction.
+///
+/// # Example
+///
+/// ```
+/// use lex_automata_core::regex::{Node, parse_definitions};
+///
+/// let defs = parse_definitions("id: a").unwrap();
+/// assert_eq!(defs[0].name, "id");
+/// assert_eq!(defs[0].regex, Node::Literal('a'));
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Definition {
     pub name: String,
@@ -128,6 +146,17 @@ impl<'a> Iterator for ParseDefinitionsState<'a> {
 /// original `src`, not the sliced right-hand side. The CLI is responsible
 /// for prepending the source path when rendering — this crate performs no
 /// I/O and does not know the path.
+///
+/// # Example
+///
+/// ```
+/// use lex_automata_core::regex::parse_definitions;
+///
+/// let defs = parse_definitions("id: a\nnum: 0").unwrap();
+/// assert_eq!(defs.len(), 2);
+/// assert_eq!(defs[0].name, "id");
+/// assert_eq!(defs[1].name, "num");
+/// ```
 pub fn parse_definitions(src: &str) -> Result<Vec<Definition>, RegexError> {
     let mut state = ParseDefinitionsState::from_lines(src);
     let mut first_declarations: HashMap<String, usize> = HashMap::new();
