@@ -9,4 +9,8 @@
 //! See the project documentation under `docs/` for the architecture
 //! overview and per-algorithm references.
 
+pub mod dfa;
 pub mod regex;
+
+pub use dfa::*;
+pub use regex::*;
