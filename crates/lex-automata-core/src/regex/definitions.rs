@@ -1,6 +1,6 @@
-use std::{slice::Iter, str::Chars, vec::IntoIter};
+use std::{collections::HashMap, str::Chars, vec::IntoIter};
 
-use crate::regex::{RegexAst, RegexError};
+use crate::regex::{Parser, ParserError, RegexAst, RegexError, TokenError, Tokenizer};
 
 pub struct Definition {
     pub name: String,
@@ -13,12 +13,17 @@ struct LineWithColumnCount<'a> {
 }
 
 impl<'a> LineWithColumnCount<'a> {
-    pub fn new(chars: Chars<'a>) -> Self {
-        Self { chars, column: 0 }
+    pub fn from_line(line: &'a str) -> Self {
+        Self {
+            chars: line.chars(),
+            column: 0,
+        }
     }
 
-    pub fn from_line(line: &'a str) -> Self {
-        Self::new(line.chars())
+    /// Look at the next character without consuming it. `column` is left
+    /// unchanged — it only advances on a successful [`Self::next`].
+    pub fn peek(&self) -> Option<char> {
+        self.chars.clone().next()
     }
 }
 
@@ -40,10 +45,6 @@ struct ParseDefinitionsState<'a> {
 }
 
 impl<'a> ParseDefinitionsState<'a> {
-    pub fn new(lines: IntoIter<LineWithColumnCount<'a>>) -> Self {
-        Self { lines, line: 0 }
-    }
-
     pub fn from_lines(src: &'a str) -> Self {
         let lines: Vec<LineWithColumnCount<'a>> =
             src.lines().map(LineWithColumnCount::from_line).collect();
@@ -128,19 +129,24 @@ impl<'a> Iterator for ParseDefinitionsState<'a> {
 /// I/O and does not know the path.
 pub fn parse_definitions(src: &str) -> Result<Vec<Definition>, RegexError> {
     let mut state = ParseDefinitionsState::from_lines(src);
+    let mut first_declarations: HashMap<String, usize> = HashMap::new();
+    let mut definitions: Vec<Definition> = Vec::new();
 
     while let Some(mut line) = state.next() {
-        // Consume whitespaces
-        let char = line.find(|c| !c.is_ascii_whitespace());
-
-        // Continue if real char not found or comment line
-        let Some(real_char) = char.filter(|c| *c != '#') else {
+        // Consume leading whitespace; first_char is the first non-ws char.
+        let Some(first_char) = line.find(|c| !c.is_ascii_whitespace()) else {
+            // Blank line.
             continue;
         };
+        if first_char == '#' {
+            // Comment line.
+            continue;
+        }
 
-        if !real_char.is_alphabetic() {
+        // Names must start with an ASCII letter (`a..z | A..Z`).
+        if !first_char.is_ascii_alphabetic() {
             return Err(RegexError::InvalidName {
-                name: real_char.to_string(),
+                name: first_char.to_string(),
                 line: state.line,
                 column: line.column,
             });
@@ -149,41 +155,168 @@ pub fn parse_definitions(src: &str) -> Result<Vec<Definition>, RegexError> {
         let begin_name_line = state.line;
         let begin_name_column = line.column;
 
-        let mut name = vec![real_char];
+        let mut name = String::from(first_char);
 
+        // Read remaining name characters. We peek so that the separator
+        // (whitespace, `:`, or an invalid char) stays in the stream for the
+        // colon-expecting step below.
         loop {
-            let Some(char) = line.next() else {
-                break;
-            };
+            let Some(c) = line.peek() else { break };
 
-            // Extract letters, - and _ to name
-            if char.is_alphabetic() || matches!(char, '-') || matches!(char, '_') {
-                name.push(char);
-            } else if char.is_ascii_whitespace() {
-                // Expect whitespace
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                name.push(c);
+                line.next();
+            } else if c.is_ascii_whitespace() || c == ':' {
+                // End of name. Leave the separator in the stream.
                 break;
             } else {
-                name.push(char);
+                // Anything else is an illegal name character. Consume it
+                // so the name in the error message includes the offender.
+                name.push(c);
+                line.next();
                 return Err(RegexError::InvalidName {
-                    name: name.iter().collect(),
+                    name,
                     line: begin_name_line,
                     column: begin_name_column,
                 });
             }
         }
 
-        // Expect colon
-        if !matches!(line.next(), Some(':')) {
-            return Err(RegexError::MissingColon {
-                line: state.line,
-                column: line.column,
+        // Skip whitespace between name and colon, then require `:`.
+        // Capture the "after the last name char" column up front so we can
+        // point at it if the line ends with no colon at all.
+        let after_name_column = line.column + 1;
+        match line.find(|c| !c.is_ascii_whitespace()) {
+            Some(':') => {}
+            Some(_) => {
+                return Err(RegexError::MissingColon {
+                    line: state.line,
+                    column: line.column,
+                });
+            }
+            None => {
+                return Err(RegexError::MissingColon {
+                    line: state.line,
+                    column: after_name_column,
+                });
+            }
+        }
+
+        // Duplicate check before we burn cycles tokenizing the RHS.
+        if let Some(&first_line) = first_declarations.get(&name) {
+            return Err(RegexError::DuplicateName {
+                name,
+                line: begin_name_line,
+                column: begin_name_column,
+                first_line,
             });
         }
 
-        // Consume next
+        // The RHS is whatever remains on this line. `line.column` now
+        // points at the colon, so the first RHS char sits at column + 1
+        // (this may be one past EOL, which is fine — `rhs` is just empty).
+        let rhs_base_column = line.column + 1;
+        let rhs: String = line.collect();
 
-        todo!();
+        let tokens = Tokenizer::new(rhs)
+            .tokenize()
+            .map_err(|source| RegexError::Token {
+                source: shift_token_error(source, state.line, rhs_base_column),
+            })?;
+        let regex = Parser::new(tokens)
+            .parse()
+            .map_err(|source| RegexError::Parser {
+                source: shift_parser_error(source, state.line, rhs_base_column),
+            })?;
+
+        first_declarations.insert(name.clone(), begin_name_line);
+        definitions.push(Definition { name, regex });
     }
 
-    todo!();
+    Ok(definitions)
+}
+
+/// Re-base a `(line, column)` pair from the tokenizer's local coordinates
+/// (the RHS is fed in as a fresh string at `(1, 1)`) onto file-level
+/// coordinates. A definition's RHS is single-line in practice, so any
+/// `line > 1` from the inner parser would mean the RHS spilled across a
+/// newline (it cannot today); we still re-base it defensively.
+fn shift_position(
+    line: usize,
+    column: usize,
+    base_line: usize,
+    base_column: usize,
+) -> (usize, usize) {
+    let file_line = base_line + line.saturating_sub(1);
+    let file_column = if line == 1 {
+        base_column + column.saturating_sub(1)
+    } else {
+        column
+    };
+    (file_line, file_column)
+}
+
+fn shift_token_error(err: TokenError, base_line: usize, base_column: usize) -> TokenError {
+    match err {
+        TokenError::TrailingBackslash { line, column } => {
+            let (l, c) = shift_position(line, column, base_line, base_column);
+            TokenError::TrailingBackslash { line: l, column: c }
+        }
+    }
+}
+
+fn shift_parser_error(err: ParserError, base_line: usize, base_column: usize) -> ParserError {
+    match err {
+        ParserError::UnbalancedParen { line, column } => {
+            let (l, c) = shift_position(line, column, base_line, base_column);
+            ParserError::UnbalancedParen { line: l, column: c }
+        }
+        ParserError::UnbalancedBracket { line, column } => {
+            let (l, c) = shift_position(line, column, base_line, base_column);
+            ParserError::UnbalancedBracket { line: l, column: c }
+        }
+        ParserError::DanglingOperator { op, line, column } => {
+            let (l, c) = shift_position(line, column, base_line, base_column);
+            ParserError::DanglingOperator {
+                op,
+                line: l,
+                column: c,
+            }
+        }
+        ParserError::EmptyGroup { line, column } => {
+            let (l, c) = shift_position(line, column, base_line, base_column);
+            ParserError::EmptyGroup { line: l, column: c }
+        }
+        ParserError::EmptyCharClass { line, column } => {
+            let (l, c) = shift_position(line, column, base_line, base_column);
+            ParserError::EmptyCharClass { line: l, column: c }
+        }
+        ParserError::InvalidRange {
+            lo,
+            hi,
+            line,
+            column,
+        } => {
+            let (l, c) = shift_position(line, column, base_line, base_column);
+            ParserError::InvalidRange {
+                lo,
+                hi,
+                line: l,
+                column: c,
+            }
+        }
+        ParserError::UnexpectedToken {
+            found,
+            line,
+            column,
+        } => {
+            let (l, c) = shift_position(line, column, base_line, base_column);
+            ParserError::UnexpectedToken {
+                found,
+                line: l,
+                column: c,
+            }
+        }
+        ParserError::UnexpectedEndOfInput => ParserError::UnexpectedEndOfInput,
+    }
 }
