@@ -98,10 +98,12 @@ The parser reports errors with `path:line:column: message`. Common cases:
 - `expected ':' after definition name` — first colon is missing.
 - `unbalanced '(' / '['` — opening bracket without a closing match.
 - `dangling operator '*' / '+' / '?'` — postfix operator with no operand.
-- `unknown escape '\<x>'` — an escape that does not produce a literal
-  character (the parser is conservative; if you need a true backslash,
-  write `\\`).
 - `duplicate definition name '<name>'` — two definitions share a name.
+
+Escapes are permissive: `\<x>` always produces a literal `<x>` for any
+`<x>`, so `\n` is the literal letter `n` and `\\` is a literal backslash.
+A trailing `\` with no following character is the only escape-related
+error (`trailing '\' with no character to escape`).
 
 Errors are non-recoverable for the current line; the parser reports the
 first error and exits with status `2`.

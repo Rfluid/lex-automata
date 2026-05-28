@@ -54,6 +54,24 @@ pub enum TokenKind {
 }
 
 impl TokenKind {
+    /// Return `true` if this token can appear at the start of an `atom`
+    /// production. Used by the parser's `concatenation` to decide whether
+    /// to fold another repetition into the running tree or break the loop.
+    ///
+    /// The atom starters are: any `Literal`, `Epsilon`, `LParen`, and
+    /// `LBracket`. Postfix operators (`*`, `+`, `?`), `Pipe`, closers
+    /// (`RParen`, `RBracket`), and `Dash` all return `false`.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use lex_automata_core::regex::TokenKind;
+    ///
+    /// assert!(TokenKind::Literal('a').can_start_atom());
+    /// assert!(TokenKind::LParen.can_start_atom());
+    /// assert!(!TokenKind::Star.can_start_atom());
+    /// assert!(!TokenKind::Pipe.can_start_atom());
+    /// ```
     pub fn can_start_atom(&self) -> bool {
         matches!(
             self,
@@ -61,6 +79,19 @@ impl TokenKind {
         )
     }
 
+    /// Project this token back to the single source character it was lexed
+    /// from. Used inside `[...]` where every token — operator-shaped or
+    /// not — is treated as a literal member of the character class.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use lex_automata_core::regex::TokenKind;
+    ///
+    /// assert_eq!(TokenKind::Literal('x').as_literal_char(), 'x');
+    /// assert_eq!(TokenKind::Star.as_literal_char(), '*');
+    /// assert_eq!(TokenKind::Epsilon.as_literal_char(), '&');
+    /// ```
     pub fn as_literal_char(&self) -> char {
         match self {
             TokenKind::Literal(c) => *c,
