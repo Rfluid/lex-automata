@@ -1,0 +1,14 @@
+---
+source: crates/lex-automata-core/tests/snapshots.rs
+expression: "dfa_dump(\"er1: a?(a | b)+\")"
+---
+states: 2
+start: 0
+accepting: {1}
+transitions:
+  0 (start):
+    'a' -> 1
+    'b' -> 1
+  1 (accept):
+    'a' -> 1
+    'b' -> 1

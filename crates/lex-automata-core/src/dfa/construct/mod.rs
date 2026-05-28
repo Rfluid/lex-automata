@@ -1,5 +1,4 @@
 pub mod aho;
 pub mod position;
 
-pub use aho::*;
-pub use position::*;
+pub use aho::dfa_from_regex;

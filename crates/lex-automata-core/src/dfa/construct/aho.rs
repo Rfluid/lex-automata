@@ -12,14 +12,18 @@
 //! 4. Compute `followpos` from the tree structure.
 //! 5. Build the DFA by subset construction over position sets.
 //!
-//! This file owns steps 1–3: [`annotate`] walks a parsed [`Node`] and
+//! This file owns all five steps. [`annotate`] walks a parsed [`Node`] and
 //! produces a position-annotated mirror [`PosNode`] plus a flat position
-//! table [`Vec<char>`]; [`compute_props`] then derives `nullable`,
-//! `firstpos`, and `lastpos` for every subtree in one bottom-up pass.
+//! table [`Vec<char>`]; [`compute_props`] derives `nullable`, `firstpos`,
+//! and `lastpos` for every subtree in one bottom-up pass;
+//! [`compute_followpos`] derives the `followpos` table; and
+//! [`dfa_from_regex`] ties the previous steps together with subset
+//! construction over position sets to yield a [`Dfa`].
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use crate::{Node, PosNode, Position, RepeatKind};
+use crate::dfa::construct::position::{PosNode, Position};
+use crate::{Dfa, Node, RepeatKind};
 
 /// Augment a parsed regex with the synthetic end-marker `#` and number
 /// every leaf left-to-right.
@@ -198,6 +202,187 @@ pub(crate) fn compute_props(node: &PosNode) -> NodeProps {
             }
         }
     }
+}
+
+/// Compute the `followpos` table for the position-annotated regex.
+///
+/// `followpos(p)` is the set of positions that can come **immediately
+/// after** position `p` somewhere in a string matched by the regex. It is
+/// the bridge from the bottom-up properties ([`NodeProps`]) to the DFA's
+/// transition function: a DFA state `S` on input character `c` transitions
+/// to `⋃ { followpos(p) | p ∈ S and position p carries c }`.
+///
+/// The returned [`BTreeMap`] contains an entry for **every** position that
+/// appears in the tree (value may be the empty set), so callers can iterate
+/// the table without worrying about missing keys.
+///
+/// # Rules
+///
+/// Only two node kinds add entries to `followpos`:
+///
+/// 1. **`Concat(c1, c2)`**: for every `p ∈ lastpos(c1)`, union
+///    `firstpos(c2)` into `followpos(p)`. (After the last character of
+///    `c1`, the next character must come from `c2`.)
+/// 2. **`Repeat(*, c1)`** or **`Repeat(+, c1)`**: for every
+///    `p ∈ lastpos(c1)`, union `firstpos(c1)` into `followpos(p)`. (After
+///    the last character of one repetition, the first character of the
+///    next iteration could follow.)
+///
+/// `Repeat(?, c1)` adds **no** entries — `?` is zero or one occurrence;
+/// there is never a "next iteration" to follow.
+///
+/// # Example
+///
+/// For the augmented Dragon Book fixture `(a|b)*abb#`:
+///
+/// ```text
+/// followpos(1) = {1, 2, 3}
+/// followpos(2) = {1, 2, 3}
+/// followpos(3) = {4}
+/// followpos(4) = {5}
+/// followpos(5) = {6}
+/// followpos(6) = {}
+/// ```
+pub(crate) fn compute_followpos(node: &PosNode) -> BTreeMap<usize, BTreeSet<usize>> {
+    let mut followpos = BTreeMap::new();
+    init_positions(node, &mut followpos);
+    fill_followpos(node, &mut followpos);
+    followpos
+}
+
+fn init_positions(node: &PosNode, followpos: &mut BTreeMap<usize, BTreeSet<usize>>) {
+    match node {
+        PosNode::Literal(p) | PosNode::EndMarker(p) => {
+            followpos.entry(p.position).or_default();
+        }
+        PosNode::Epsilon => {}
+        PosNode::Concat(c1, c2) | PosNode::Alternation(c1, c2) => {
+            init_positions(c1, followpos);
+            init_positions(c2, followpos);
+        }
+        PosNode::Repeat(_, c1) => init_positions(c1, followpos),
+    }
+}
+
+fn fill_followpos(node: &PosNode, followpos: &mut BTreeMap<usize, BTreeSet<usize>>) {
+    match node {
+        PosNode::Concat(c1, c2) => {
+            fill_followpos(c1, followpos);
+            fill_followpos(c2, followpos);
+            let last_c1 = compute_props(c1).lastpos;
+            let first_c2 = compute_props(c2).firstpos;
+            for p in &last_c1 {
+                followpos.entry(*p).or_default().extend(&first_c2);
+            }
+        }
+        PosNode::Repeat(kind, c1) => {
+            fill_followpos(c1, followpos);
+            if matches!(kind, RepeatKind::ZeroOrMore | RepeatKind::OneOrMore) {
+                let props = compute_props(c1);
+                for p in &props.lastpos {
+                    followpos.entry(*p).or_default().extend(&props.firstpos);
+                }
+            }
+        }
+        PosNode::Alternation(c1, c2) => {
+            fill_followpos(c1, followpos);
+            fill_followpos(c2, followpos);
+        }
+        PosNode::Epsilon | PosNode::Literal(_) | PosNode::EndMarker(_) => {}
+    }
+}
+
+/// Build a [`Dfa`] directly from a parsed regex via Aho's followpos
+/// construction.
+///
+/// This is the public entry point of the module — the one function users of
+/// the crate call. It ties the previous four steps together with **subset
+/// construction over position sets**:
+///
+/// 1. Augment and number the regex with [`annotate`].
+/// 2. Precompute `firstpos` of the root and the [`compute_followpos`]
+///    table.
+/// 3. Seed the DFA with a single state equal to `firstpos(root)`.
+/// 4. For every state in a worklist, group its positions by character
+///    (consulting the position table) and union `followpos(p)` across each
+///    group — the result is the target state for that character. Newly
+///    discovered position sets become new DFA states.
+/// 5. Accepting states are those containing the end-marker position.
+///
+/// The DFA returned is **deterministic but not minimal**. Minimization is
+/// the responsibility of `dfa::construct::minimize` (phase 3 of the
+/// roadmap).
+///
+/// # Example
+///
+/// ```
+/// use lex_automata_core::{Node, dfa_from_regex};
+///
+/// let dfa = dfa_from_regex(&Node::Literal('a'));
+/// let next = dfa.transition(dfa.start(), 'a').unwrap();
+/// assert!(dfa.is_accepting(next));
+/// // No transition on 'b' — falls through to the implicit sink.
+/// assert!(dfa.transition(dfa.start(), 'b').is_none());
+/// ```
+pub fn dfa_from_regex(regex: &Node) -> Dfa {
+    let (annotated, positions) = annotate(regex);
+    let followpos = compute_followpos(&annotated);
+    let root = compute_props(&annotated);
+    let end_position = positions.len();
+
+    // State 0 is firstpos(root); subsequent states are discovered as we
+    // explore transitions out of each state in the worklist. `state_index`
+    // dedupes position-set states.
+    let initial = root.firstpos;
+    let mut state_index: BTreeMap<BTreeSet<usize>, usize> = BTreeMap::new();
+    state_index.insert(initial.clone(), 0);
+    let mut states: Vec<BTreeSet<usize>> = vec![initial];
+    let mut transitions: HashMap<(usize, char), usize> = HashMap::new();
+    let mut worklist: Vec<usize> = vec![0];
+
+    while let Some(state_id) = worklist.pop() {
+        // Group positions by the character they carry. End-marker positions
+        // don't drive transitions.
+        let mut by_char: BTreeMap<char, BTreeSet<usize>> = BTreeMap::new();
+        for &p in &states[state_id] {
+            let ch = positions[p - 1];
+            if ch == '#' {
+                continue;
+            }
+            by_char.entry(ch).or_default().insert(p);
+        }
+
+        // For each character, union followpos of every position firing on
+        // it; the result is the target state.
+        for (ch, positions_for_ch) in by_char {
+            let mut target: BTreeSet<usize> = BTreeSet::new();
+            for p in positions_for_ch {
+                if let Some(fp) = followpos.get(&p) {
+                    target.extend(fp);
+                }
+            }
+            if target.is_empty() {
+                continue;
+            }
+            let target_id = match state_index.get(&target) {
+                Some(&id) => id,
+                None => {
+                    let id = states.len();
+                    state_index.insert(target.clone(), id);
+                    states.push(target);
+                    worklist.push(id);
+                    id
+                }
+            };
+            transitions.insert((state_id, ch), target_id);
+        }
+    }
+
+    let accepting: BTreeSet<usize> = (0..states.len())
+        .filter(|i| states[*i].contains(&end_position))
+        .collect();
+
+    Dfa::new(states.len(), 0, accepting, transitions)
 }
 
 #[cfg(test)]
@@ -461,5 +646,217 @@ mod tests {
         // right not nullable, so last = lastpos(abb) = {5}.
         let body = pconcat(star_ab, abb);
         assert_eq!(compute_props(&body), props(false, &[1, 2, 3], &[5]));
+    }
+
+    // ----------------------------------------------------------------
+    // compute_followpos
+    // ----------------------------------------------------------------
+
+    fn fp(entries: &[(usize, &[usize])]) -> BTreeMap<usize, BTreeSet<usize>> {
+        entries
+            .iter()
+            .map(|(p, set)| (*p, set.iter().copied().collect()))
+            .collect()
+    }
+
+    #[test]
+    fn followpos_of_epsilon_only_regex_only_has_end_marker_entry() {
+        // annotate(Epsilon) = Concat(Epsilon, EndMarker(1)). The Concat rule
+        // tries to propagate firstpos(#) onto lastpos(Epsilon), but
+        // lastpos(Epsilon) is empty — so followpos(#) stays empty.
+        let (tree, _) = annotate(&Node::Epsilon);
+        assert_eq!(compute_followpos(&tree), fp(&[(1, &[])]));
+    }
+
+    #[test]
+    fn followpos_of_single_literal_propagates_end_marker() {
+        // annotate('a') = Concat(Literal(1:a), EndMarker(2:#)). The Concat
+        // rule unions firstpos(#) = {2} into followpos(p) for each
+        // p ∈ lastpos(Literal(1:a)) = {1}.
+        let (tree, _) = annotate(&lit('a'));
+        assert_eq!(compute_followpos(&tree), fp(&[(1, &[2]), (2, &[])]));
+    }
+
+    #[test]
+    fn followpos_concat_rule_links_left_lastpos_to_right_firstpos() {
+        // Just the Concat(a, b) subtree, no augmentation, no end-marker.
+        // Rule 1: for p ∈ lastpos(a) = {1}, followpos(p) ∪= firstpos(b) = {2}.
+        let tree = pconcat(plit('a', 1), plit('b', 2));
+        assert_eq!(compute_followpos(&tree), fp(&[(1, &[2]), (2, &[])]));
+    }
+
+    #[test]
+    fn followpos_star_rule_loops_lastpos_to_firstpos() {
+        // (a|b)*  on its own. Rule 2 (Star): for p ∈ lastpos((a|b)) = {1,2},
+        // followpos(p) ∪= firstpos((a|b)) = {1,2}.
+        let tree = pstar(palt(plit('a', 1), plit('b', 2)));
+        assert_eq!(compute_followpos(&tree), fp(&[(1, &[1, 2]), (2, &[1, 2])]));
+    }
+
+    #[test]
+    fn followpos_plus_rule_behaves_like_star_for_followpos_purposes() {
+        // a+ : Rule 2 fires for Plus the same way it does for Star.
+        let tree = pplus(plit('a', 1));
+        assert_eq!(compute_followpos(&tree), fp(&[(1, &[1])]));
+    }
+
+    #[test]
+    fn followpos_optional_adds_no_entries() {
+        // a? : Rule 2 does NOT fire for Optional. followpos(1) stays empty.
+        let tree = popt(plit('a', 1));
+        assert_eq!(compute_followpos(&tree), fp(&[(1, &[])]));
+    }
+
+    #[test]
+    fn followpos_alternation_adds_no_entries_on_its_own() {
+        // a|b alone: no Concat, no Repeat, so no rule fires. Both positions
+        // appear with empty followpos sets.
+        let tree = palt(plit('a', 1), plit('b', 2));
+        assert_eq!(compute_followpos(&tree), fp(&[(1, &[]), (2, &[])]));
+    }
+
+    #[test]
+    fn followpos_matches_dragon_book_table() {
+        // The canonical (a|b)*abb# table from Dragon Book §3.9.5:
+        //   followpos(1) = {1, 2, 3}
+        //   followpos(2) = {1, 2, 3}
+        //   followpos(3) = {4}
+        //   followpos(4) = {5}
+        //   followpos(5) = {6}
+        //   followpos(6) = {}
+        let ast = concat(
+            star(alt(lit('a'), lit('b'))),
+            concat(lit('a'), concat(lit('b'), lit('b'))),
+        );
+        let (tree, _) = annotate(&ast);
+        assert_eq!(
+            compute_followpos(&tree),
+            fp(&[
+                (1, &[1, 2, 3]),
+                (2, &[1, 2, 3]),
+                (3, &[4]),
+                (4, &[5]),
+                (5, &[6]),
+                (6, &[]),
+            ]),
+        );
+    }
+
+    #[test]
+    fn followpos_table_has_entry_for_every_position_in_tree() {
+        // Even positions inside a pure Alternation (where no rule fires)
+        // must appear as keys with empty value sets.
+        let tree = palt(plit('a', 1), pconcat(plit('b', 2), plit('c', 3)));
+        let table = compute_followpos(&tree);
+        assert!(table.contains_key(&1));
+        assert!(table.contains_key(&2));
+        assert!(table.contains_key(&3));
+    }
+
+    // ----------------------------------------------------------------
+    // dfa_from_regex
+    // ----------------------------------------------------------------
+
+    #[test]
+    fn dfa_for_single_literal_has_two_states() {
+        // 'a' → start=0, accept=1, transition (0, 'a') -> 1.
+        let dfa = dfa_from_regex(&lit('a'));
+        assert_eq!(dfa.state_count(), 2);
+        assert_eq!(dfa.start(), 0);
+        assert_eq!(dfa.accepting(), &BTreeSet::from([1]));
+        assert_eq!(dfa.transition(0, 'a'), Some(1));
+        assert_eq!(dfa.transition(1, 'a'), None);
+    }
+
+    #[test]
+    fn dfa_for_epsilon_only_regex_is_accepting_start_state() {
+        // Just ε: the only state is firstpos(Concat(ε, #)). Since ε is
+        // nullable, firstpos pulls in {1} (the # position). That single
+        // state contains 1, so it's accepting. No transitions.
+        let dfa = dfa_from_regex(&Node::Epsilon);
+        assert_eq!(dfa.state_count(), 1);
+        assert!(dfa.is_accepting(dfa.start()));
+        assert!(dfa.transitions().is_empty());
+    }
+
+    #[test]
+    fn dfa_for_kleene_star_has_self_loop() {
+        // a* → one state, accepting, with a self-loop on 'a'.
+        let dfa = dfa_from_regex(&star(lit('a')));
+        assert_eq!(dfa.state_count(), 1);
+        assert!(dfa.is_accepting(0));
+        assert_eq!(dfa.transition(0, 'a'), Some(0));
+    }
+
+    #[test]
+    fn dfa_for_dragon_book_fixture_matches_canonical_table() {
+        // (a|b)*abb — the Dragon Book §3.9.5 worked example.
+        // After Aho's construction, the canonical DFA has 4 states:
+        //   A = {1,2,3}, B = {1,2,3,4}, C = {1,2,3,5}, D = {1,2,3,6}
+        // numbered 0..3 in discovery order. D contains the # position
+        // (= 6) and is accepting.
+        let ast = concat(
+            star(alt(lit('a'), lit('b'))),
+            concat(lit('a'), concat(lit('b'), lit('b'))),
+        );
+        let dfa = dfa_from_regex(&ast);
+        assert_eq!(dfa.state_count(), 4);
+        assert_eq!(dfa.start(), 0);
+        assert_eq!(dfa.accepting(), &BTreeSet::from([3]));
+        assert_eq!(dfa.transition(0, 'a'), Some(1));
+        assert_eq!(dfa.transition(0, 'b'), Some(0));
+        assert_eq!(dfa.transition(1, 'a'), Some(1));
+        assert_eq!(dfa.transition(1, 'b'), Some(2));
+        assert_eq!(dfa.transition(2, 'a'), Some(1));
+        assert_eq!(dfa.transition(2, 'b'), Some(3));
+        assert_eq!(dfa.transition(3, 'a'), Some(1));
+        assert_eq!(dfa.transition(3, 'b'), Some(0));
+    }
+
+    #[test]
+    fn dfa_for_alternation_of_literals() {
+        // a | b → start=0, accept on either 'a' or 'b' → state 1.
+        let dfa = dfa_from_regex(&alt(lit('a'), lit('b')));
+        assert_eq!(dfa.start(), 0);
+        // 'a' and 'b' from the start state share the same followpos = {#}.
+        let target_a = dfa.transition(0, 'a').unwrap();
+        let target_b = dfa.transition(0, 'b').unwrap();
+        assert_eq!(target_a, target_b);
+        assert!(dfa.is_accepting(target_a));
+    }
+
+    #[test]
+    fn dfa_concat_of_two_literals_walks_three_states() {
+        // ab → 0 -'a'-> 1 -'b'-> 2 (accept).
+        let dfa = dfa_from_regex(&concat(lit('a'), lit('b')));
+        assert_eq!(dfa.state_count(), 3);
+        assert_eq!(dfa.transition(0, 'a'), Some(1));
+        assert_eq!(dfa.transition(1, 'b'), Some(2));
+        assert!(dfa.is_accepting(2));
+        // Mismatches dead-end into the implicit sink.
+        assert_eq!(dfa.transition(0, 'b'), None);
+        assert_eq!(dfa.transition(1, 'a'), None);
+    }
+
+    #[test]
+    fn dfa_for_optional_accepts_empty_and_single_char() {
+        // a? → one state (start, accept) plus a path to a second accept on 'a'.
+        // Start state contains positions {1, #-position}, so it's accepting.
+        // Transition on 'a' goes to {#-position}, also accepting.
+        let dfa = dfa_from_regex(&Node::Repeat(RepeatKind::Optional, Box::new(lit('a'))));
+        assert!(dfa.is_accepting(dfa.start()));
+        let next = dfa.transition(dfa.start(), 'a').unwrap();
+        assert!(dfa.is_accepting(next));
+    }
+
+    #[test]
+    fn dfa_for_plus_requires_at_least_one_character() {
+        // a+ → start is NOT accepting; first 'a' lands in an accepting
+        // state with a self-loop on 'a'.
+        let dfa = dfa_from_regex(&Node::Repeat(RepeatKind::OneOrMore, Box::new(lit('a'))));
+        assert!(!dfa.is_accepting(dfa.start()));
+        let next = dfa.transition(dfa.start(), 'a').unwrap();
+        assert!(dfa.is_accepting(next));
+        assert_eq!(dfa.transition(next, 'a'), Some(next));
     }
 }
