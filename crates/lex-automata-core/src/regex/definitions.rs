@@ -151,7 +151,11 @@ pub fn parse_definitions(src: &str) -> Result<Vec<Definition>, RegexError> {
 
         let mut name = vec![real_char];
 
-        for char in line {
+        loop {
+            let Some(char) = line.next() else {
+                break;
+            };
+
             // Extract letters, - and _ to name
             if char.is_alphabetic() || matches!(char, '-') || matches!(char, '_') {
                 name.push(char);
@@ -167,6 +171,16 @@ pub fn parse_definitions(src: &str) -> Result<Vec<Definition>, RegexError> {
                 });
             }
         }
+
+        // Expect colon
+        if !matches!(line.next(), Some(':')) {
+            return Err(RegexError::MissingColon {
+                line: state.line,
+                column: line.column,
+            });
+        }
+
+        // Consume next
 
         todo!();
     }
