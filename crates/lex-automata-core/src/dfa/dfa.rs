@@ -150,6 +150,14 @@ impl Dfa {
         out.sort_by_key(|&((s, c), _)| (s, c));
         out
     }
+
+    pub fn alphabet(&self) -> BTreeSet<char> {
+        self.transitions.keys().map(|(_, c)| *c).collect()
+    }
+
+    pub fn states(&self) -> usize {
+        self.states
+    }
 }
 
 /// Renders the DFA as a deterministic ASCII table, grouped by source state.
