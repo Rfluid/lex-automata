@@ -77,7 +77,7 @@ Options:
 ## `lex-automata viz dfa`
 
 ```text
-lex-automata viz dfa <DEFS> [--name <ID>] [--format <FMT>]
+lex-automata viz dfa <DEFS> [--name <ID>] [--stage <STAGE>] [--format <FMT>]
 
 Arguments:
     <DEFS>                 Path to the regex-defs file.
@@ -86,12 +86,17 @@ Options:
     -n, --name <ID>        Render only the DFA for the named definition.
                            If omitted, every definition's DFA is rendered
                            in declaration order, separated by a blank line.
+        --stage <STAGE>    Which construction stage to render:
+                           min (default — the minimized DFA) | aho (the raw
+                           Aho followpos DFA, before minimization). Rendering
+                           both lets you demonstrate the conversion and the
+                           minimization steps independently.
     -f, --format <FMT>     ascii (default) | dot.
 ```
 
 `ascii` produces a transition table: rows are state IDs, columns are input
-symbols, the rightmost column lists the final-state marker. `dot` produces a
-Graphviz `digraph` suitable for piping into `dot`.
+symbols, the rightmost column is the `final` marker (`*` for accepting
+states). `dot` produces a Graphviz `digraph` suitable for piping into `dot`.
 
 ## `lex-automata viz table`
 

@@ -1,0 +1,10 @@
+---
+source: crates/lex-automata-core/tests/viz.rs
+expression: "dfa_to_ascii(&dfa_from_regex(&defs[0].regex))"
+---
+state | a b | final
+-------------------
+  ->0 | 1 2 |
+    1 | 3 3 |
+    2 | 3 3 |
+    3 | - - | *

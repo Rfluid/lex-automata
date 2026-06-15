@@ -1,0 +1,8 @@
+# Two-symbol words, spelled out so Aho's construction over-generates: the
+# four explicit branches give distinct positions, so the raw followpos DFA
+# has 4 states (two of them equivalent). Minimization collapses them to 3.
+#
+# Compare the two stages:
+#   lex-automata viz dfa data/pairs.regex --stage aho   # 4 states
+#   lex-automata viz dfa data/pairs.regex --stage min   # 3 states
+pair: aa | ab | ba | bb
