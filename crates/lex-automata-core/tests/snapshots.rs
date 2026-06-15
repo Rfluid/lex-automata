@@ -1,11 +1,10 @@
-//! ASCII-dump snapshot tests for the Aho-constructed DFAs of every
-//! definition in `statement/main.md` (Examples 1 and 2).
+//! ASCII-dump snapshot tests for the Aho-constructed DFAs of the example
+//! definitions (identifiers/numbers and the a/b patterns).
 //!
-//! These snapshots are the Phase 2 exit criterion: any change to the
-//! regex front-end, position-numbering, or subset construction that
-//! perturbs the output here is caught by `cargo test`. To regenerate after
-//! an intentional change, run `cargo insta accept` (or
-//! `INSTA_UPDATE=always cargo test`).
+//! These pin the rendered DFA dump: any change to the regex front-end,
+//! position-numbering, or subset construction that perturbs the output here
+//! is caught by `cargo test`. To regenerate after an intentional change, run
+//! `cargo insta accept` (or `INSTA_UPDATE=always cargo test`).
 
 use lex_automata_core::{dfa_from_regex, parse_definitions};
 

@@ -19,7 +19,7 @@ phase from "in progress" to "done".
 **Exit criterion.** `cargo build --workspace` succeeds on an empty workspace
 and CI is green on a no-op PR.
 
-## Phase 1 — Regex parser
+## Phase 1 — Regex parser _(completed)_
 
 - AST types in `crates/lex-automata-core/src/regex/ast.rs`.
 - Tokenizer + recursive-descent parser.
@@ -31,7 +31,7 @@ and CI is green on a no-op PR.
 [input-format.md](../reference/input-format.md), including the negative
 cases.
 
-## Phase 2 — Aho's construction (ER → DFA)
+## Phase 2 — Aho's construction (ER → DFA) _(completed)_
 
 - `Dfa` type in `dfa/`.
 - `build::aho::dfa_from_regex`.
@@ -43,7 +43,7 @@ cases.
 **Exit criterion.** Both [`statement/main.md`](../../statement/main.md)
 examples produce DFAs whose ASCII dumps match committed snapshots.
 
-## Phase 3 — DFA minimization
+## Phase 3 — DFA minimization _(completed)_
 
 - `build::minimize::minimize` (Hopcroft).
 - Optional Moore-style refinement under a `cfg(test)` flag, used as the
@@ -53,7 +53,7 @@ examples produce DFAs whose ASCII dumps match committed snapshots.
 **Exit criterion.** Minimized DFAs for the assignment examples have the
 expected (minimum) state counts.
 
-## Phase 4 — ε-Union of DFAs
+## Phase 4 — ε-Union of DFAs _(completed)_
 
 - `Nfa` type with separated ε-edge adjacency.
 - `build::union::epsilon_union`.
@@ -63,7 +63,7 @@ expected (minimum) state counts.
 accepting paths preserve `(name, declaration_index)` for every accepting
 prefix.
 
-## Phase 5 — Subset construction
+## Phase 5 — Subset construction _(completed)_
 
 - `build::subset::determinize` with memoised ε-closure.
 - Tie-breaking: smallest `declaration_index` wins.
@@ -73,7 +73,7 @@ prefix.
 the assignment's expected token output (see
 [examples.md](../getting-started/examples.md)).
 
-## Phase 6 — Lex table + tokenizer
+## Phase 6 — Lex table + tokenizer _(completed)_
 
 - `LexTable` with a 2D transition matrix.
 - JSON / TOML serialization.
@@ -83,7 +83,7 @@ the assignment's expected token output (see
 **Exit criterion.** End-to-end pipeline produces the expected token lists
 for both assignment examples, byte-for-byte.
 
-## Phase 7 — Visualization
+## Phase 7 — Visualization _(completed)_
 
 - ASCII renderers for per-definition DFAs and the lex table.
 - Graphviz DOT renderers.
@@ -92,7 +92,7 @@ for both assignment examples, byte-for-byte.
 **Exit criterion.** `lex-automata viz` renders every example used in the
 docs and the rendered output is committed under `tests/snapshots/`.
 
-## Phase 8 — CLI
+## Phase 8 — CLI _(completed)_
 
 - `clap`-derive subcommands `build`, `run`, `viz`.
 - Exit-code policy from [cli.md](../reference/cli.md).

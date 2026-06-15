@@ -15,8 +15,9 @@ Active coursework. See [docs/project/roadmap.md](docs/project/roadmap.md) for th
 ├── crates/
 │   ├── lex-automata-core/   # Library — regex parser, NFA/DFA, build algorithms, lex driver
 │   └── lex-automata-cli/    # Binary `lex-automata` — Clap-based CLI front
+├── data/                    # Ready-to-run example definitions and source texts
 ├── docs/                    # Project documentation
-├── scripts/                 # Development helpers (pre-PR checks)
+├── scripts/                 # Dev + packaging helpers (pre-PR, install, release)
 ├── statement/               # Original assignment statement (kept verbatim)
 ├── Cargo.toml               # Workspace manifest
 ├── justfile                 # Common dev commands
@@ -27,12 +28,23 @@ Active coursework. See [docs/project/roadmap.md](docs/project/roadmap.md) for th
 
 ```bash
 cargo build --workspace --release
-target/release/lex-automata build examples/id-num.regex --out table.json
-target/release/lex-automata run   table.json examples/id-num.txt --out tokens.txt
-target/release/lex-automata viz   table table.json
+BIN=target/release/lex-automata
+
+$BIN build data/id-num.regex --out table.json     # compile definitions → lex table
+$BIN run   table.json data/id-num.txt             # tokenize a source text
+$BIN viz   table table.json                        # inspect the table (ASCII)
+$BIN viz   dfa data/id-num.regex --name num --format dot   # per-definition DFA (Graphviz)
 ```
 
-Full installation, configuration, and CLI walkthrough:
+To install the `lex-automata` binary onto your `PATH` (`~/.local/bin`):
+
+```bash
+just install        # or: ./install.sh   (Windows: just install-windows)
+just update         # rebuild from source and reinstall — handy while iterating
+```
+
+See [data/README.md](data/README.md) for every bundled example (including the
+Example 2 caveat). Full installation, configuration, and CLI walkthrough:
 
 - [docs/getting-started/installation.md](docs/getting-started/installation.md) — toolchain, build, install, optional dev tools.
 - [docs/getting-started/usage.md](docs/getting-started/usage.md) — end-to-end CLI walkthrough.

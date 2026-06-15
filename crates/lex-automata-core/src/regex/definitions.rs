@@ -8,8 +8,8 @@ use crate::regex::{Parser, ParserError, RegexAst, RegexError, TokenError, Tokeni
 /// from [`docs/reference/input-format.md`](../../../../../docs/reference/input-format.md);
 /// `regex` is the AST produced by [`crate::regex::Parser`] for the
 /// right-hand side. The position of the definition in the returned
-/// `Vec<Definition>` is its `declaration_index` — Phase 4's ε-union uses
-/// it for tie-breaking in Phase 5's subset construction.
+/// `Vec<Definition>` is its `declaration_index` — the ε-union stage uses
+/// it for tie-breaking during subset construction.
 ///
 /// # Example
 ///
@@ -135,9 +135,8 @@ impl<'a> Iterator for ParseDefinitionsState<'a> {
 /// 7. Push `Definition { name, regex }` and continue.
 ///
 /// Definitions are returned in source order; the index in the returned
-/// `Vec` is the `declaration_index` referenced in later phases
-/// (Phase 4's ε-union uses it for tie-breaking in Phase 5's subset
-/// construction).
+/// `Vec` is the `declaration_index` used downstream (the ε-union stage uses
+/// it for tie-breaking during subset construction).
 ///
 /// # Errors
 ///
@@ -190,9 +189,7 @@ pub fn parse_definitions(src: &str) -> Result<Vec<Definition>, RegexError> {
         // Read remaining name characters. We peek so that the separator
         // (whitespace, `:`, or an invalid char) stays in the stream for the
         // colon-expecting step below.
-        loop {
-            let Some(c) = line.peek() else { break };
-
+        while let Some(c) = line.peek() {
             if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
                 name.push(c);
                 line.next();
@@ -386,9 +383,9 @@ mod tests {
 
     #[test]
     fn parses_example1_id_and_num() {
-        // Exemplo 1 from `docs/reference/input-format.md`.
+        // Example 1 from `docs/reference/input-format.md`.
         let src = "\
-# Identifiers and numbers (Exemplo 1 from the assignment).
+# Identifiers and numbers.
 id:  [a-zA-Z]([a-zA-Z] | [0-9])*
 num: [1-9]([0-9])* | 0
 ";
@@ -402,7 +399,7 @@ num: [1-9]([0-9])* | 0
 
     #[test]
     fn parses_example2_er1_and_er2() {
-        // Exemplo 2 from `docs/reference/input-format.md`.
+        // Example 2 from `docs/reference/input-format.md`.
         let src = "\
 er1: a?(a | b)+
 er2: b?(a | b)+

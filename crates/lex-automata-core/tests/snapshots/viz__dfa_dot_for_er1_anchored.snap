@@ -1,0 +1,13 @@
+---
+source: crates/lex-automata-core/tests/viz.rs
+expression: "dfa_dot(\"er1: a(a | b)*\")"
+---
+digraph dfa {
+    rankdir=LR;
+    node [shape=circle];
+    1 [shape=doublecircle];
+    __start [shape=point];
+    __start -> 0;
+    0 -> 1 [label="a"];
+    1 -> 1 [label="a,b"];
+}

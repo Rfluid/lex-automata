@@ -96,10 +96,20 @@ The default lexeme separator is "any Unicode whitespace" (driven by
 `char::is_whitespace`). Use `--separator newline` to change the policy to
 "split only on `\n`". Whitespace itself is never emitted as a token.
 
-The longest-match rule applies inside each candidate lexeme: the driver
-follows transitions as far as it can and emits the longest accepted prefix.
-If no prefix is accepted, the entire whitespace-delimited slice is emitted
-as `<lexeme, erro!>` and scanning resumes after it.
+Inside each candidate slice the driver runs **maximal munch with error
+recovery**:
+
+1. From the current position it follows transitions as far as it can and
+   emits the **longest accepted prefix** as a token, then resumes right after
+   it. (A token always consumes at least one character — zero-length matches
+   from a nullable definition are ignored.)
+2. When no prefix is accepted at the current position, it consumes a run of
+   characters that cannot begin any match and emits it as a single
+   `<run, erro!>` token, then re-synchronizes at the next position where a
+   real token could start.
+
+So a messy slice is split, not failed wholesale: with `id`/`num` defined,
+`123abc!` tokenizes as `<123, num> <abc, id> <!, erro!>`.
 
 ### Escape handling in the token list
 

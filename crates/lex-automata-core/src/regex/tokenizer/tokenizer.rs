@@ -17,7 +17,7 @@ struct TokenizerState {
 
 /// Lexes a regex source string into a stream of [`Token`]s.
 ///
-/// This is the front half of [Phase 1] of the roadmap; the parser consumes
+/// This is the front half of the regex front-end; the parser consumes
 /// what this produces. Each character is either an operator (dispatched
 /// through `strum`'s [`FromStr`] impl on [`TokenKind`]) or a literal, with
 /// `\<c>` as the escape hatch for embedding metacharacters as literals.
@@ -45,8 +45,6 @@ struct TokenizerState {
 /// assert_eq!(tokens[1].kind, TokenKind::Pipe);
 /// assert_eq!(tokens[2].kind, TokenKind::Literal('b'));
 /// ```
-///
-/// [Phase 1]: ../../../../../docs/project/roadmap.md#phase-1--regex-parser
 pub struct Tokenizer {
     state: TokenizerState,
     input: String,

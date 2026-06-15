@@ -46,12 +46,6 @@
 //! Property tests assert that `minimize_moore(dfa) ≡ minimize(dfa)` for
 //! generated regexes, and that `minimize(minimize(dfa)) == minimize(dfa)`
 //! (idempotency).
-//!
-//! # Phase 3 deliverable
-//!
-//! See [`docs/project/roadmap.md`](../../../../../docs/project/roadmap.md)
-//! Phase 3. Exit criterion: minimized DFAs for the `statement/main.md`
-//! examples have the expected (minimum) state counts.
 
 use std::collections::{BTreeSet, HashMap};
 
