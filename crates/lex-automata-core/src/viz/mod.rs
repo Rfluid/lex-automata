@@ -8,5 +8,5 @@
 pub mod ascii;
 pub mod dot;
 
-pub use ascii::table_to_ascii;
+pub use ascii::{dfa_to_ascii, table_to_ascii};
 pub use dot::{dfa_to_dot, table_to_dot};

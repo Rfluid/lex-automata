@@ -167,9 +167,24 @@ pub struct VizDfaArgs {
     #[arg(short, long)]
     pub name: Option<String>,
 
+    /// Which construction stage to render: the minimized DFA (default) or the
+    /// raw Aho followpos DFA, before minimization.
+    #[arg(long, value_enum, default_value_t = DfaStage::Min)]
+    pub stage: DfaStage,
+
     /// Output format.
     #[arg(short, long, value_enum, default_value_t = VizFormat::Ascii)]
     pub format: VizFormat,
+}
+
+/// Which DFA construction stage `viz dfa` renders.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Default)]
+pub enum DfaStage {
+    /// The minimized DFA (default).
+    #[default]
+    Min,
+    /// The raw Aho followpos DFA, before minimization.
+    Aho,
 }
 
 /// `lex-automata viz table <TABLE> [--format <FMT>]`.

@@ -17,15 +17,15 @@ use clap_complete::Shell;
 use tracing::info;
 
 use lex_automata_core::lex::{ErrorMode, Separator};
-use lex_automata_core::viz::{dfa_to_dot, table_to_ascii, table_to_dot};
+use lex_automata_core::viz::{dfa_to_ascii, dfa_to_dot, table_to_ascii, table_to_dot};
 use lex_automata_core::{
     Artifacts, LexTable, Lexer, Token, compile_with_artifacts, dfa_from_regex, minimize,
     parse_definitions,
 };
 
 use crate::cli::{
-    BuildArgs, Cli, ColorMode, ErrorModeArg, GlobalOpts, RunArgs, SeparatorArg, TableFormat,
-    VizDfaArgs, VizFormat, VizTableArgs,
+    BuildArgs, Cli, ColorMode, DfaStage, ErrorModeArg, GlobalOpts, RunArgs, SeparatorArg,
+    TableFormat, VizDfaArgs, VizFormat, VizTableArgs,
 };
 
 /// Table written successfully / all lexemes recognised.
@@ -232,11 +232,15 @@ pub fn viz_dfa(args: &VizDfaArgs) -> i32 {
         if index > 0 {
             output.push('\n');
         }
-        let dfa = minimize(&dfa_from_regex(&definition.regex));
+        let raw = dfa_from_regex(&definition.regex);
+        let dfa = match args.stage {
+            DfaStage::Min => minimize(&raw),
+            DfaStage::Aho => raw,
+        };
         match args.format {
             VizFormat::Ascii => {
                 output.push_str(&format!("# {}\n", definition.name));
-                output.push_str(&dfa.to_string());
+                output.push_str(&dfa_to_ascii(&dfa));
             }
             VizFormat::Dot => output.push_str(&dfa_to_dot(&dfa)),
         }

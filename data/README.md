@@ -18,6 +18,7 @@ $BIN run   /tmp/id-num.json   data/id-num.txt
 | `ab.regex`           | `ab.txt`       | Statement Example 2 **verbatim** — see the note below.  |
 | `ab-anchored.regex`  | `ab.txt`       | Anchored variant that reproduces `er1/er2/er1/er2`.     |
 | `mini.regex`         | `mini.txt`     | A small language: keywords vs identifiers (longest match + declaration order), integers, operators, parentheses. |
+| `pairs.regex`        | —              | Minimization demo — `viz dfa --stage aho` shows 4 states, `--stage min` collapses the two equivalent states to 3. |
 
 ## The Example 2 caveat
 
@@ -58,9 +59,13 @@ $ lex-automata build data/ab-anchored.regex --out aba.json && lex-automata run a
 ## Visualizing
 
 ```bash
-# Per-definition DFA, ASCII or Graphviz DOT.
+# Per-definition DFA as a transition table (ASCII) or Graphviz DOT.
 lex-automata viz dfa data/id-num.regex --name id
 lex-automata viz dfa data/id-num.regex --name num --format dot | dot -Tpng -o num.png
+
+# Show the conversion and minimization steps independently.
+lex-automata viz dfa data/pairs.regex --stage aho   # raw Aho followpos DFA — 4 states
+lex-automata viz dfa data/pairs.regex --stage min   # minimized — 3 states
 
 # The final lex table.
 lex-automata viz table /tmp/id-num.json

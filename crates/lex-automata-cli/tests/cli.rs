@@ -20,6 +20,21 @@ fn bin() -> Command {
     Command::cargo_bin("lex-automata").unwrap()
 }
 
+/// Run a command and return its stdout as a `String`.
+fn stdout_of(cmd: &mut Command) -> String {
+    String::from_utf8(cmd.output().unwrap().stdout).unwrap()
+}
+
+/// Count the state rows in a `viz dfa`/`viz table` matrix: every line with a
+/// `|` column separator except the header.
+fn state_rows(matrix: &str) -> usize {
+    matrix
+        .lines()
+        .filter(|line| line.contains('|'))
+        .count()
+        .saturating_sub(1)
+}
+
 /// Build `defs` into `out` (JSON) and assert success.
 fn build(defs: &str, out: &Path) {
     bin()
@@ -234,6 +249,43 @@ fn viz_dfa_renders_named_definition_as_dot() {
         .stdout(
             predicate::str::contains("digraph dfa {").and(predicate::str::contains("doublecircle")),
         );
+}
+
+#[test]
+fn viz_dfa_ascii_renders_a_transition_matrix() {
+    bin()
+        .arg("viz")
+        .arg("dfa")
+        .arg(data("id-num.regex"))
+        .args(["--name", "num"])
+        .assert()
+        .success()
+        .stdout(
+            predicate::str::contains("state |")
+                .and(predicate::str::contains("| final"))
+                .and(predicate::str::contains("->0")),
+        );
+}
+
+#[test]
+fn viz_dfa_stage_shows_minimization_reducing_states() {
+    // `aa|ab|ba|bb`: Aho yields 4 states (two equivalent); minimization → 3.
+    let aho = stdout_of(
+        bin()
+            .arg("viz")
+            .arg("dfa")
+            .arg(data("pairs.regex"))
+            .args(["--stage", "aho"]),
+    );
+    let min = stdout_of(
+        bin()
+            .arg("viz")
+            .arg("dfa")
+            .arg(data("pairs.regex"))
+            .args(["--stage", "min"]),
+    );
+    assert_eq!(state_rows(&aho), 4, "raw Aho DFA should have 4 states");
+    assert_eq!(state_rows(&min), 3, "minimized DFA should have 3 states");
 }
 
 #[test]

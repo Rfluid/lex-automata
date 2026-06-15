@@ -4,7 +4,7 @@
 //! Regenerate after an intentional change with
 //! `INSTA_UPDATE=always cargo test -p lex-automata-core --test viz`.
 
-use lex_automata_core::viz::{dfa_to_dot, table_to_ascii, table_to_dot};
+use lex_automata_core::viz::{dfa_to_ascii, dfa_to_dot, table_to_ascii, table_to_dot};
 use lex_automata_core::{compile_definitions, dfa_from_regex, minimize, parse_definitions};
 
 fn dfa_dot(def_src: &str) -> String {
@@ -36,6 +36,22 @@ fn dfa_ascii_for_num() {
 #[test]
 fn dfa_dot_for_er1_anchored() {
     insta::assert_snapshot!(dfa_dot("er1: a(a | b)*"));
+}
+
+// The two construction stages, as transition matrices. `aa|ab|ba|bb` is the
+// canonical case where Aho over-generates (4 states) and minimization
+// collapses the two equivalent states (3 states).
+
+#[test]
+fn dfa_matrix_aho_for_pairs() {
+    let defs = parse_definitions("pair: aa | ab | ba | bb").unwrap();
+    insta::assert_snapshot!(dfa_to_ascii(&dfa_from_regex(&defs[0].regex)));
+}
+
+#[test]
+fn dfa_matrix_min_for_pairs() {
+    let defs = parse_definitions("pair: aa | ab | ba | bb").unwrap();
+    insta::assert_snapshot!(dfa_to_ascii(&minimize(&dfa_from_regex(&defs[0].regex))));
 }
 
 // ---- final lex-table renderers ----
