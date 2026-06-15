@@ -44,3 +44,45 @@ pre-pr:
 # Run all CI-mirroring checks (no auto-fix)
 pre-pr-check:
     bash scripts/pre-pr-check.sh
+
+# ── Run ───────────────────────────────────────────────────────────────────────
+
+# Run the CLI (debug) with arbitrary args, e.g. `just run -- build defs.regex --out t.json`
+run *args:
+    cargo run -p lex-automata-cli -- {{args}}
+
+# ── Install / update ──────────────────────────────────────────────────────────
+
+# Install the lex-automata CLI to ~/.local/bin (source mode by default)
+install *args:
+    ./install.sh {{args}}
+
+# Windows install (run from PowerShell): lex-automata.exe + user PATH entry
+install-windows *args:
+    powershell -ExecutionPolicy Bypass -File scripts/install.ps1 {{args}}
+
+# Reinstall over an existing install — fastest way to test local changes
+update *args:
+    just uninstall
+    just install {{args}}
+
+# Windows reinstall over an existing install
+update-windows *args:
+    just uninstall-windows
+    just install-windows {{args}}
+
+# ── Uninstall ─────────────────────────────────────────────────────────────────
+
+# Remove the binary and completion files from ~/.local
+uninstall:
+    ./uninstall.sh
+
+# Windows uninstall (run from PowerShell)
+uninstall-windows:
+    powershell -ExecutionPolicy Bypass -File scripts/uninstall.ps1
+
+# ── Release ───────────────────────────────────────────────────────────────────
+
+# Bump the workspace version ahead of a release tag (commit/tag/push stay manual)
+prepare-release *args:
+    bash scripts/prepare-release.sh {{args}}

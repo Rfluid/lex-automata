@@ -1,0 +1,31 @@
+---
+source: crates/lex-automata-core/tests/viz.rs
+expression: "dfa_ascii(\"num: [1-9]([0-9])* | 0\")"
+---
+states: 3
+start: 0
+accepting: {1, 2}
+transitions:
+  0 (start):
+    '0' -> 1
+    '1' -> 2
+    '2' -> 2
+    '3' -> 2
+    '4' -> 2
+    '5' -> 2
+    '6' -> 2
+    '7' -> 2
+    '8' -> 2
+    '9' -> 2
+  1 (accept):
+  2 (accept):
+    '0' -> 2
+    '1' -> 2
+    '2' -> 2
+    '3' -> 2
+    '4' -> 2
+    '5' -> 2
+    '6' -> 2
+    '7' -> 2
+    '8' -> 2
+    '9' -> 2

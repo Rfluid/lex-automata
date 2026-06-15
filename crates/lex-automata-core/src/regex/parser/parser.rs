@@ -90,9 +90,7 @@ impl Parser {
     fn alternation(&mut self) -> Result<Node, ParserError> {
         let mut left = self.concatenation()?;
 
-        loop {
-            let Some(token) = self.peek() else { break };
-
+        while let Some(token) = self.peek() {
             if token.kind != TokenKind::Pipe {
                 break;
             }
@@ -126,8 +124,7 @@ impl Parser {
     /// The accumulator pattern gives left-associative shape: `"abc"`
     /// becomes `Concat(Concat(Literal('a'), Literal('b')), Literal('c'))`.
     /// The language is the same either way, but the AST shape matters for
-    /// downstream snapshot tests and for Aho's followpos construction in
-    /// Phase 2.
+    /// downstream snapshot tests and for Aho's followpos construction.
     ///
     /// Stopping on the "cannot start an atom" set is what makes
     /// concatenation play nicely with the rest of the grammar: a `|`
@@ -144,9 +141,7 @@ impl Parser {
     fn concatenation(&mut self) -> Result<Node, ParserError> {
         let mut left = self.repetition()?;
 
-        loop {
-            let Some(token) = self.peek() else { break };
-
+        while let Some(token) = self.peek() {
             if !token.kind.can_start_atom() {
                 break;
             }

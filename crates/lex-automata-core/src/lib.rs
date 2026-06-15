@@ -9,8 +9,28 @@
 //! See the project documentation under `docs/` for the architecture
 //! overview and per-algorithm references.
 
-pub mod dfa;
-pub mod regex;
+// The crate deliberately uses the `foo/foo.rs` layout (e.g. `dfa/dfa.rs`
+// holds the `Dfa` type, `dfa/mod.rs` wires submodules and re-exports). That
+// trips clippy's `module_inception`; the layout is intentional and applied
+// uniformly, so we silence the lint crate-wide rather than rename modules.
+#![allow(clippy::module_inception)]
 
-pub use dfa::*;
+pub mod dfa;
+pub mod lex;
+pub mod nfa;
+pub mod regex;
+pub mod viz;
+
+// Flatten the most-used items to the crate root. We re-export leaf items
+// explicitly rather than glob-importing `dfa` and `nfa` wholesale: both
+// expose a `construct` submodule, and `pub use dfa::*; pub use nfa::*;`
+// would make the bare name `construct` ambiguous at the root.
+pub use dfa::construct::{LabeledDfa, determinize, dfa_from_regex, minimize};
+pub use dfa::dfa::{Dfa, TransitionArguments};
+pub use lex::{
+    Artifacts, ErrorMode, LexTable, Lexer, Separator, Token, compile_definitions,
+    compile_with_artifacts,
+};
+pub use nfa::construct::epsilon_union;
+pub use nfa::nfa::{FinalLabel, Nfa};
 pub use regex::*;

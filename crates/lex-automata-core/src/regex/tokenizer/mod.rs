@@ -1,6 +1,4 @@
-//! Regex-source tokenizer (front-end of [Phase 1] of the roadmap).
-//!
-//! [Phase 1]: ../../../../../docs/project/roadmap.md#phase-1--regex-parser
+//! Regex-source tokenizer — the front end of the regex parser.
 
 pub mod error;
 pub mod token;

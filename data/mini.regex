@@ -1,0 +1,19 @@
+# mini.regex — a small expression language with varied lexical definitions.
+#
+# Demonstrates:
+#   * keyword vs identifier resolution by longest-match + declaration order
+#     (the keyword definitions precede `id`, so `if` tags as kw_if but
+#     `iffy` is one `id`);
+#   * multi-character classes, `+`, `*`, `?`, and `|`;
+#   * escaped metacharacters for operators and parentheses (`\+`, `\(`, …).
+kw_if:    if
+kw_else:  else
+kw_while: while
+id:       [a-zA-Z_]([a-zA-Z_] | [0-9])*
+int:      [0-9]+
+plus:     \+
+minus:    \-
+times:    \*
+assign:   =
+lparen:   \(
+rparen:   \)

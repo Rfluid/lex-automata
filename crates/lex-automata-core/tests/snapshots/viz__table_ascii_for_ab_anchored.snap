@@ -1,0 +1,9 @@
+---
+source: crates/lex-automata-core/tests/viz.rs
+expression: table_to_ascii(&table)
+---
+state | a b | pattern
+---------------------
+  ->0 | 1 2 |
+   *1 | 1 1 | er1
+   *2 | 2 2 | er2

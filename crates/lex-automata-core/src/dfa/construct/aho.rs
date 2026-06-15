@@ -310,8 +310,7 @@ fn fill_followpos(node: &PosNode, followpos: &mut BTreeMap<usize, BTreeSet<usize
 /// 5. Accepting states are those containing the end-marker position.
 ///
 /// The DFA returned is **deterministic but not minimal**. Minimization is
-/// the responsibility of `dfa::construct::minimize` (phase 3 of the
-/// roadmap).
+/// the responsibility of `dfa::construct::minimize`.
 ///
 /// # Example
 ///

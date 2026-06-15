@@ -1,0 +1,6 @@
+# Anchored variant of Example 2 that matches the statement's *intent*:
+# er1 = words starting with `a`, er2 = words starting with `b`.
+# Unlike ab.regex these accept disjoint languages, so they reproduce the
+# statement's expected er1/er2/er1/er2 output on data/ab.txt.
+er1: a(a | b)*
+er2: b(a | b)*
