@@ -103,15 +103,15 @@ pub enum GrammarCommand {
     },
 }
 
-/// `lex-automata grammar build <GRAMMAR> --out <TABLE> [--format <FMT>]`.
+/// `lex-automata grammar build <GRAMMAR> [--out <TABLE>] [--format <FMT>]`.
 #[derive(Debug, Args)]
 pub struct GrammarBuildArgs {
     /// Path to the grammar file (see reference/grammar-format.md).
     pub grammar: PathBuf,
 
-    /// Where to write the compiled SLR parse table.
+    /// Where to write the compiled SLR parse table. Defaults to stdout.
     #[arg(short, long)]
-    pub out: PathBuf,
+    pub out: Option<PathBuf>,
 
     /// On-disk table format.
     #[arg(long, value_enum, default_value_t = TableFormat::Json)]
@@ -196,15 +196,15 @@ pub struct CompileArgs {
     pub out: Option<PathBuf>,
 }
 
-/// `lex-automata build <DEFS> --out <TABLE> [--format <FMT>]`.
+/// `lex-automata build <DEFS> [--out <TABLE>] [--format <FMT>]`.
 #[derive(Debug, Args)]
 pub struct BuildArgs {
     /// Path to the regex-defs file (see reference/input-format.md).
     pub defs: PathBuf,
 
-    /// Where to write the compiled table.
+    /// Where to write the compiled table. Defaults to stdout.
     #[arg(short, long)]
-    pub out: PathBuf,
+    pub out: Option<PathBuf>,
 
     /// On-disk table format.
     #[arg(long, value_enum, default_value_t = TableFormat::Json)]

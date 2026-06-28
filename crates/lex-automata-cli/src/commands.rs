@@ -116,9 +116,8 @@ pub fn build(args: &BuildArgs) -> i32 {
         }
     };
 
-    if let Err(error) = fs::write(&args.out, format!("{serialized}\n")) {
-        eprintln!("error: cannot write {}: {error}", args.out.display());
-        return EXIT_IO;
+    if let Err(code) = emit(&args.out, &format!("{serialized}\n")) {
+        return code;
     }
 
     if let Some(dir) = &args.keep_intermediate
@@ -127,11 +126,13 @@ pub fn build(args: &BuildArgs) -> i32 {
         return code;
     }
 
-    info!(
-        states = artifacts.table.state_count(),
-        "wrote lex table to {}",
-        args.out.display()
-    );
+    if let Some(path) = &args.out {
+        info!(
+            states = artifacts.table.state_count(),
+            "wrote lex table to {}",
+            path.display()
+        );
+    }
     EXIT_OK
 }
 
@@ -381,16 +382,17 @@ pub fn grammar_build(args: &GrammarBuildArgs) -> i32 {
         }
     };
 
-    if let Err(error) = fs::write(&args.out, format!("{serialized}\n")) {
-        eprintln!("error: cannot write {}: {error}", args.out.display());
-        return EXIT_IO;
+    if let Err(code) = emit(&args.out, &format!("{serialized}\n")) {
+        return code;
     }
 
-    info!(
-        states = table.state_count(),
-        "wrote SLR parse table to {}",
-        args.out.display()
-    );
+    if let Some(path) = &args.out {
+        info!(
+            states = table.state_count(),
+            "wrote SLR parse table to {}",
+            path.display()
+        );
+    }
     EXIT_OK
 }
 
