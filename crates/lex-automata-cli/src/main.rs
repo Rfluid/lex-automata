@@ -13,7 +13,27 @@ use clap::Parser;
 
 use cli::{Cli, Command, GrammarCommand, GrammarVizTarget, VizTarget};
 
+/// Restore the default `SIGPIPE` disposition.
+///
+/// Rust ignores `SIGPIPE` at startup, which turns a closed downstream pipe
+/// (e.g. `lex-automata viz … | head`) into an `ErrorKind::BrokenPipe` that
+/// `print!` unwraps into a panic. Resetting to `SIG_DFL` makes the kernel
+/// terminate us silently instead — the conventional Unix CLI behaviour.
+#[cfg(unix)]
+fn reset_sigpipe() {
+    // SAFETY: `signal` with `SIG_DFL` is async-signal-safe and called once,
+    // before any threads are spawned.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
+#[cfg(not(unix))]
+fn reset_sigpipe() {}
+
 fn main() {
+    reset_sigpipe();
+
     let cli = Cli::parse();
     commands::init_logging(&cli.global);
 

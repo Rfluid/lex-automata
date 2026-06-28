@@ -31,6 +31,10 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
 
+# Platform (reset SIGPIPE so a closed downstream pipe kills us cleanly
+# instead of panicking inside print!)
+libc = "0.2"
+
 # Test infrastructure (see docs/operations/testing.md)
 insta = "1"
 proptest = "1"

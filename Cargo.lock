@@ -356,6 +356,7 @@ dependencies = [
  "clap_complete",
  "insta",
  "lex-automata-core",
+ "libc",
  "predicates",
  "serde_json",
  "tempfile",
