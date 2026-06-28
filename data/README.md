@@ -71,3 +71,43 @@ lex-automata viz dfa data/pairs.regex --stage min   # minimized — 3 states
 lex-automata viz table /tmp/id-num.json
 lex-automata viz table /tmp/id-num.json --format dot | dot -Tpng -o table.png
 ```
+
+## Part 2 — grammars and parsing
+
+Fixtures for the SLR parser generator (part 2). The `grammar` and `compile`
+subcommands (roadmap [phases 10–18](../docs/project/roadmap.md)) build,
+parse, and visualize against these. The grammar file format is specified in
+[grammar-format.md](../docs/reference/grammar-format.md).
+
+| Grammar        | Companion files                                                  | What it shows                                                                 |
+| -------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `expr.grammar` | `expr.tokens`                                                    | Aho §4.6's canonical SLR expression grammar; `expr.tokens` (`id + id * id`) is **accepted** with the wiki's reduction trace. |
+| `expr.grammar` | `expr-bad.tokens`                                               | `id + * id` — **rejected** with a syntax error in state 6 on `*`. Exit code `1`. |
+| `stmt.grammar` | `stmt.reserved`, `stmt.regex`, `stmt.src`, `stmt-bad.src`, `stmt.tokens` | The integrated lexer → symbol-table → parser demo (reserved words, `<if,PR>`/`<id,n>`). `stmt.src` is **accepted**; `stmt-bad.src` (`if x then = 1 …`) is **rejected**. |
+
+`stmt.reserved` lists the keywords (`if then else`) pre-loaded into the
+symbol table as `PR`; `stmt.regex` are the part-1 lexer definitions (no
+keyword rules — keywords are matched as identifiers and reclassified by the
+symbol table); `stmt.tokens` is the token list as it leaves the part-2
+lexer+symbol-table for `stmt.src`.
+
+```bash
+BIN=target/debug/lex-automata
+
+# Design interface — build the SLR parse table from a grammar.
+$BIN grammar build data/expr.grammar --out /tmp/expr.json
+
+# Execution interface — parse a lexer-style token list against the table.
+$BIN grammar parse /tmp/expr.json data/expr.tokens          # accepts
+$BIN grammar parse /tmp/expr.json data/expr-bad.tokens      # rejects in state 6 on `*`
+
+# Integrated — lex -> symbol table -> parse, in one command.
+$BIN compile --defs data/stmt.regex --grammar data/stmt.grammar \
+    --reserved data/stmt.reserved data/stmt.src               # accepts
+$BIN compile --defs data/stmt.regex --grammar data/stmt.grammar \
+    --reserved data/stmt.reserved data/stmt-bad.src           # rejects
+
+# Visualize the LR(0) automaton or the ACTION/GOTO table.
+$BIN grammar viz automaton data/expr.grammar
+$BIN grammar viz table /tmp/expr.json --format dot | dot -Tpng -o parse-table.png
+```

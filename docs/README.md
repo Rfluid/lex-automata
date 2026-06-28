@@ -1,9 +1,11 @@
 # lex-automata documentation
 
 Documentation for the `lex-automata` lexical-analyzer-generator framework. The
-original assignment statement is preserved verbatim in
-[`statement/main.md`](../statement/main.md); these docs describe how the
-framework satisfies it.
+original assignment statements are preserved verbatim in
+[`statement/main.md`](../statement/main.md) (part 1 — the lexer generator) and
+[`statement/part2.md`](../statement/part2.md) /
+[`statement/part2.pdf`](../statement/part2.pdf) (part 2 — the SLR parser
+generator); these docs describe how the framework satisfies them.
 
 ## Learning the theory
 
@@ -30,6 +32,8 @@ codebase implements it_. They cross-reference each other.
   surface.
 - [pipeline.md](architecture/pipeline.md) — stage-by-stage from regex
   definitions to token stream, with invariants between stages.
+- [parser.md](architecture/parser.md) — part-2 design: the `grammar` and
+  `slr` modules, the parsing driver, the symbol table, and the CLI surface.
 - Algorithms (one page per construction):
     - [regex-to-dfa.md](architecture/algorithms/regex-to-dfa.md) — Aho's
       followpos construction (ER → DFA).
@@ -44,6 +48,8 @@ codebase implements it_. They cross-reference each other.
 - [cli.md](reference/cli.md) — full CLI reference for `lex-automata`.
 - [input-format.md](reference/input-format.md) — grammar of the
   regex-definitions input file.
+- [grammar-format.md](reference/grammar-format.md) — the part-2 CFG `::=`
+  input format, the token→terminal resolution rule, and the symbol table.
 - [output-format.md](reference/output-format.md) — token list and lex-table
   serialization formats.
 - [notation.md](reference/notation.md) — symbols and operators (`&` for ε,

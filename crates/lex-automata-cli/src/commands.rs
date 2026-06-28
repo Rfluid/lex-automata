@@ -8,6 +8,7 @@
 //!
 //! [`docs/reference/cli.md`]: ../../../docs/reference/cli.md
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::{self, IsTerminal, Read};
 use std::path::Path;
@@ -17,14 +18,19 @@ use clap_complete::Shell;
 use tracing::info;
 
 use lex_automata_core::lex::{ErrorMode, Separator};
+use lex_automata_core::slr::viz::{
+    automaton_to_ascii, automaton_to_dot, table_to_ascii as slr_table_to_ascii,
+    table_to_dot as slr_table_to_dot,
+};
 use lex_automata_core::viz::{dfa_to_ascii, dfa_to_dot, table_to_ascii, table_to_dot};
 use lex_automata_core::{
-    Artifacts, LexTable, Lexer, Token, compile_with_artifacts, dfa_from_regex, minimize,
-    parse_definitions,
+    Artifacts, LexTable, Lexer, SlrTable, SymbolTable, Token, compile_with_artifacts,
+    dfa_from_regex, minimize, parse_definitions, parse_grammar, parse_tokens,
 };
 
 use crate::cli::{
-    BuildArgs, Cli, ColorMode, DfaStage, ErrorModeArg, GlobalOpts, RunArgs, SeparatorArg,
+    BuildArgs, Cli, ColorMode, CompileArgs, DfaStage, ErrorModeArg, GlobalOpts, GrammarBuildArgs,
+    GrammarParseArgs, GrammarVizAutomatonArgs, GrammarVizTableArgs, RunArgs, SeparatorArg,
     TableFormat, VizDfaArgs, VizFormat, VizTableArgs,
 };
 
@@ -38,6 +44,8 @@ pub const EXIT_PARSE: i32 = 2;
 pub const EXIT_INTERNAL: i32 = 3;
 /// I/O error reading inputs or writing outputs.
 pub const EXIT_IO: i32 = 4;
+/// Grammar is not SLR(1): table construction hit a conflict.
+pub const EXIT_CONFLICT: i32 = 5;
 
 /// Initialize the `tracing` subscriber from the global options and
 /// `RUST_LOG`. Verbosity floor: `-q` → errors, default → warnings, `-v` →
@@ -327,5 +335,303 @@ fn error_mode(arg: ErrorModeArg) -> ErrorMode {
     match arg {
         ErrorModeArg::Stop => ErrorMode::Stop,
         ErrorModeArg::Continue => ErrorMode::Continue,
+    }
+}
+
+// ============================================================================
+// Part 2 — SLR parser generator
+// ============================================================================
+
+/// `lex-automata grammar build` — compile a grammar file into an SLR table.
+pub fn grammar_build(args: &GrammarBuildArgs) -> i32 {
+    let source = match fs::read_to_string(&args.grammar) {
+        Ok(text) => text,
+        Err(error) => {
+            eprintln!("error: cannot read {}: {error}", args.grammar.display());
+            return EXIT_IO;
+        }
+    };
+
+    let grammar = match parse_grammar(&source) {
+        Ok(grammar) => grammar,
+        Err(error) => {
+            // GrammarError renders as `line: message`; prefix the path.
+            eprintln!("error: {}:{error}", args.grammar.display());
+            return EXIT_PARSE;
+        }
+    };
+
+    let table = match SlrTable::build(&grammar) {
+        Ok(table) => table,
+        Err(error) => {
+            eprintln!("error: {}: {error}", args.grammar.display());
+            return EXIT_CONFLICT;
+        }
+    };
+
+    let serialized = match args.format {
+        TableFormat::Json => serde_json::to_string_pretty(&table).map_err(|e| e.to_string()),
+        TableFormat::Toml => toml::to_string(&table).map_err(|e| e.to_string()),
+    };
+    let serialized = match serialized {
+        Ok(text) => text,
+        Err(error) => {
+            eprintln!("error: failed to serialize parse table: {error}");
+            return EXIT_INTERNAL;
+        }
+    };
+
+    if let Err(error) = fs::write(&args.out, format!("{serialized}\n")) {
+        eprintln!("error: cannot write {}: {error}", args.out.display());
+        return EXIT_IO;
+    }
+
+    info!(
+        states = table.state_count(),
+        "wrote SLR parse table to {}",
+        args.out.display()
+    );
+    EXIT_OK
+}
+
+/// `lex-automata grammar parse` — parse a token list against a built table.
+pub fn grammar_parse(args: &GrammarParseArgs) -> i32 {
+    let table = match load_parse_table(&args.table) {
+        Ok(table) => table,
+        Err(code) => return code,
+    };
+
+    let tokens_text = match read_input(&args.tokens) {
+        Ok(text) => text,
+        Err(code) => return code,
+    };
+
+    let tokens = parse_token_file(&tokens_text);
+    let outcome = parse_tokens(&table, &tokens);
+    let report = outcome.report(&table);
+
+    if let Err(code) = emit(&args.out, &report) {
+        return code;
+    }
+    if outcome.is_accept() {
+        EXIT_OK
+    } else {
+        EXIT_ERROR_TOKEN
+    }
+}
+
+/// `lex-automata grammar viz automaton` — render the LR(0) automaton.
+pub fn grammar_viz_automaton(args: &GrammarVizAutomatonArgs) -> i32 {
+    let source = match fs::read_to_string(&args.grammar) {
+        Ok(text) => text,
+        Err(error) => {
+            eprintln!("error: cannot read {}: {error}", args.grammar.display());
+            return EXIT_IO;
+        }
+    };
+    let grammar = match parse_grammar(&source) {
+        Ok(grammar) => grammar,
+        Err(error) => {
+            eprintln!("error: {}:{error}", args.grammar.display());
+            return EXIT_PARSE;
+        }
+    };
+    let output = match args.format {
+        VizFormat::Ascii => automaton_to_ascii(&grammar),
+        VizFormat::Dot => automaton_to_dot(&grammar),
+    };
+    print!("{output}");
+    EXIT_OK
+}
+
+/// `lex-automata grammar viz table` — render the SLR ACTION/GOTO table.
+pub fn grammar_viz_table(args: &GrammarVizTableArgs) -> i32 {
+    let table = match load_parse_table(&args.table) {
+        Ok(table) => table,
+        Err(code) => return code,
+    };
+    let output = match args.format {
+        VizFormat::Ascii => slr_table_to_ascii(&table),
+        VizFormat::Dot => slr_table_to_dot(&table),
+    };
+    print!("{output}");
+    EXIT_OK
+}
+
+/// `lex-automata compile` — lex a source, run it through the symbol table,
+/// then parse the resulting tokens with an SLR grammar.
+pub fn compile(args: &CompileArgs) -> i32 {
+    // 1. Build the lexer from the regex defs.
+    let defs_source = match fs::read_to_string(&args.defs) {
+        Ok(text) => text,
+        Err(error) => {
+            eprintln!("error: cannot read {}: {error}", args.defs.display());
+            return EXIT_IO;
+        }
+    };
+    let definitions = match parse_definitions(&defs_source) {
+        Ok(definitions) => definitions,
+        Err(error) => {
+            eprintln!("error: {}:{error}", args.defs.display());
+            return EXIT_PARSE;
+        }
+    };
+    let lex_table = compile_with_artifacts(&definitions).table;
+
+    // 2. Build the SLR parse table from the grammar.
+    let grammar_source = match fs::read_to_string(&args.grammar) {
+        Ok(text) => text,
+        Err(error) => {
+            eprintln!("error: cannot read {}: {error}", args.grammar.display());
+            return EXIT_IO;
+        }
+    };
+    let grammar = match parse_grammar(&grammar_source) {
+        Ok(grammar) => grammar,
+        Err(error) => {
+            eprintln!("error: {}:{error}", args.grammar.display());
+            return EXIT_PARSE;
+        }
+    };
+    let parse_table = match SlrTable::build(&grammar) {
+        Ok(table) => table,
+        Err(error) => {
+            eprintln!("error: {}: {error}", args.grammar.display());
+            return EXIT_CONFLICT;
+        }
+    };
+
+    // 3. Seed the symbol table with the reserved words.
+    let reserved = match &args.reserved {
+        Some(path) => match fs::read_to_string(path) {
+            Ok(text) => read_word_list(&text),
+            Err(error) => {
+                eprintln!("error: cannot read {}: {error}", path.display());
+                return EXIT_IO;
+            }
+        },
+        None => Vec::new(),
+    };
+    let mut symbols = SymbolTable::with_reserved(reserved);
+
+    // Open classes interned as identifiers (default {"id"}).
+    let open_classes: BTreeSet<String> = if args.open_class.is_empty() {
+        BTreeSet::from(["id".to_string()])
+    } else {
+        args.open_class.iter().cloned().collect()
+    };
+
+    // 4. Lex the source, then reclassify each token through the symbol table.
+    let source = match read_input(&args.source) {
+        Ok(text) => text,
+        Err(code) => return code,
+    };
+    let lexer = Lexer::from_table(&lex_table);
+    let raw = lexer.tokenize(&source, separator(args.separator), ErrorMode::Continue);
+    let lex_failed = raw.iter().any(Token::is_error);
+    let tokens: Vec<Token> = raw
+        .iter()
+        .map(|token| symbols.classify(token, &open_classes))
+        .collect();
+
+    // 5. Parse the classified tokens.
+    let outcome = parse_tokens(&parse_table, &tokens);
+
+    // 6. Report: token stream, symbol table, parse result.
+    let mut report = String::from("tokens:\n");
+    for token in &tokens {
+        report.push_str(&token.to_string());
+        report.push('\n');
+    }
+    report.push_str("\nsymbol table:\n");
+    report.push_str(&symbols.to_string());
+    report.push_str("\nparse:\n");
+    report.push_str(&outcome.report(&parse_table));
+
+    if let Err(code) = emit(&args.out, &report) {
+        return code;
+    }
+    if lex_failed || !outcome.is_accept() {
+        EXIT_ERROR_TOKEN
+    } else {
+        EXIT_OK
+    }
+}
+
+/// Load an SLR parse table from disk, trying JSON first then TOML.
+fn load_parse_table(path: &Path) -> Result<SlrTable, i32> {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(error) => {
+            eprintln!("error: cannot read {}: {error}", path.display());
+            return Err(EXIT_IO);
+        }
+    };
+    if let Ok(table) = serde_json::from_str::<SlrTable>(&text) {
+        return Ok(table);
+    }
+    match toml::from_str::<SlrTable>(&text) {
+        Ok(table) => Ok(table),
+        Err(error) => {
+            eprintln!(
+                "error: cannot parse parse table {}: {error}",
+                path.display()
+            );
+            Err(EXIT_IO)
+        }
+    }
+}
+
+/// Parse a lexer token-list file (`<lexeme, pattern>` per line) into tokens.
+/// Blank lines and `#` comments are ignored; a `erro!` pattern becomes an
+/// error token (`pattern = None`). Unparseable lines are skipped leniently.
+fn parse_token_file(text: &str) -> Vec<Token> {
+    let mut tokens = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let inner = trimmed
+            .strip_prefix('<')
+            .and_then(|s| s.strip_suffix('>'))
+            .unwrap_or(trimmed);
+        if let Some((lexeme, pattern)) = inner.rsplit_once(", ") {
+            let lexeme = lexeme.trim().to_string();
+            let pattern = pattern.trim();
+            tokens.push(Token {
+                lexeme,
+                pattern: if pattern == "erro!" {
+                    None
+                } else {
+                    Some(pattern.to_string())
+                },
+            });
+        }
+    }
+    tokens
+}
+
+/// Read a reserved-words / word-list file: one word per line, blank lines and
+/// `#` comments ignored.
+fn read_word_list(text: &str) -> Vec<String> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(str::to_string)
+        .collect()
+}
+
+/// Write `content` to `path`, or to stdout when `path` is `None`.
+fn emit(path: &Option<std::path::PathBuf>, content: &str) -> Result<(), i32> {
+    match path {
+        Some(path) => fs::write(path, content).map_err(|error| {
+            eprintln!("error: cannot write {}: {error}", path.display());
+            EXIT_IO
+        }),
+        None => {
+            print!("{content}");
+            Ok(())
+        }
     }
 }

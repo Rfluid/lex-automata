@@ -38,6 +38,13 @@ your first pass.
 7. [07-lexical-analysis.md](07-lexical-analysis.md) — what a _lexical
    analyzer_ (a.k.a. lexer / tokenizer / scanner) actually does, and how
    the four algorithms below fit together to build one.
+8. [08-context-free-grammars.md](08-context-free-grammars.md) — context-free
+   grammars, derivations, parse trees, and ambiguity: the syntactic layer
+   above the lexer.
+9. [09-bottom-up-parsing.md](09-bottom-up-parsing.md) — shift-reduce parsing,
+   handles, viable prefixes, and LR(0) items.
+10. [10-slr-parsing.md](10-slr-parsing.md) — the LR(0) automaton, First/Follow,
+    and the SLR ACTION/GOTO table, end to end.
 
 ## Algorithms
 
@@ -61,6 +68,16 @@ implementation-side notes are in
   several DFAs into one ε-NFA that recognises the union of their
   languages, while preserving the _which pattern matched_ information a
   lexer needs.
+- [algorithms/first-follow.md](algorithms/first-follow.md) — computing the
+  _FIRST_ and _FOLLOW_ sets to a fixed point (Aho §4.4.2).
+- [algorithms/lr0-automaton.md](algorithms/lr0-automaton.md) — _closure_,
+  _GOTO_, and the _canonical collection_ of LR(0) item sets.
+- [algorithms/slr-table.md](algorithms/slr-table.md) — building the _SLR
+  ACTION/GOTO table_ from the LR(0) automaton and the FOLLOW sets, and
+  detecting conflicts.
+- [algorithms/lr-parsing.md](algorithms/lr-parsing.md) — the table-driven
+  _LR parsing_ loop: a stack of states recognising the input and emitting
+  the reverse rightmost derivation.
 
 ## Other pages
 

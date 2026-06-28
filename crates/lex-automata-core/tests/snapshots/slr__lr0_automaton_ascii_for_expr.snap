@@ -1,0 +1,72 @@
+---
+source: crates/lex-automata-core/tests/slr.rs
+expression: automaton_to_ascii(&grammar)
+---
+I0:
+  E' -> . E
+  E -> . E + T
+  E -> . T
+  T -> . T * F
+  T -> . F
+  F -> . ( E )
+  F -> . id
+    on ( -> I4
+    on E -> I1
+    on F -> I3
+    on T -> I2
+    on id -> I5
+I1:
+  E' -> E .
+  E -> E . + T
+    on + -> I6
+I2:
+  E -> T .
+  T -> T . * F
+    on * -> I7
+I3:
+  T -> F .
+I4:
+  E -> . E + T
+  E -> . T
+  T -> . T * F
+  T -> . F
+  F -> . ( E )
+  F -> ( . E )
+  F -> . id
+    on ( -> I4
+    on E -> I8
+    on F -> I3
+    on T -> I2
+    on id -> I5
+I5:
+  F -> id .
+I6:
+  E -> E + . T
+  T -> . T * F
+  T -> . F
+  F -> . ( E )
+  F -> . id
+    on ( -> I4
+    on F -> I3
+    on T -> I9
+    on id -> I5
+I7:
+  T -> T * . F
+  F -> . ( E )
+  F -> . id
+    on ( -> I4
+    on F -> I10
+    on id -> I5
+I8:
+  E -> E . + T
+  F -> ( E . )
+    on ) -> I11
+    on + -> I6
+I9:
+  E -> E + T .
+  T -> T . * F
+    on * -> I7
+I10:
+  T -> T * F .
+I11:
+  F -> ( E ) .

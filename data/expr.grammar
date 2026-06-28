@@ -1,0 +1,13 @@
+# Canonical arithmetic-expression grammar — Aho §4.6's running example.
+#
+# This is THE textbook SLR(1) grammar: it has a shift/reduce decision in
+# every expression state that SLR resolves correctly using FOLLOW sets.
+# Its full ACTION/GOTO table is worked out by hand in
+# docs/wiki/10-slr-parsing.md.
+#
+# Symbols on a left-hand side are non-terminals (E, T, F); everything else
+# is a terminal. Terminals here: id + * ( )
+# The start symbol is E (the first LHS); the generator augments it to E' ::= E.
+E ::= E + T | T
+T ::= T * F | F
+F ::= ( E ) | id

@@ -188,6 +188,142 @@ dedicated PR with a clear test plan whenever an upgrade is needed.
 
 ---
 
+## ADR-009 — Grammar symbols classified structurally
+
+**Context.** The grammar file (part 2) lists productions only; the SLR
+construction needs to know which symbols are terminals and which are
+non-terminals. The assignment's grammar notation has no declaration section.
+
+**Decision.** Classify structurally: a symbol is a **non-terminal iff it
+appears on the left-hand side of some production**; every other symbol in a
+body is a terminal. No `%token` section, no naming convention. The start
+symbol is the LHS of the first production, augmented to `S' → S`.
+
+**Consequences.**
+
+- Grammar files stay minimal — just productions, exactly as written in the
+  course material.
+- Multi-character terminals (`id`, `num`, reserved words) need no special
+  marking; they are terminals simply by never appearing on a LHS.
+- A typo in a LHS silently invents a new non-terminal; this surfaces as an
+  unreachable/undefined symbol, not a parse error. Acceptable at this scale.
+
+**Alternatives considered.**
+
+- Explicit `%token` declarations (yacc-style). More ceremony, and it
+  duplicates information the productions already carry.
+- A case convention (uppercase = non-terminal). Breaks for terminals like
+  `IF` or non-terminals written lowercase, and the course examples do not
+  follow it.
+
+See [grammar-format.md](../reference/grammar-format.md).
+
+---
+
+## ADR-010 — Token→terminal resolution by lexeme-else-category
+
+**Context.** The parser's execution interface consumes the lexer's
+`⟨lexeme, pattern⟩` token list. Each token must map to exactly one grammar
+terminal, covering operators, reserved words, and the open `id`/`num`
+classes.
+
+**Decision.** Resolve each token by this rule: **if the token's lexeme is a
+declared terminal of the grammar, the terminal is that lexeme; otherwise it
+is the token's pattern (lexical category) name.** A token whose lexeme and
+pattern are both undeclared is a syntax error at that position. End of input
+is the synthetic `$` terminal.
+
+**Consequences.**
+
+- `<+, plus>` → `+`, `<if, PR>` → `if`, `<x, id>` → `id`, `<42, num>` →
+  `num` all fall out of one rule.
+- The grammar may spell punctuation and keywords literally, while open
+  classes are matched by category — no separate token-mapping table.
+
+**Alternatives considered.**
+
+- Always use the pattern name. Forces every operator and keyword to be its
+  own lexer category and clutters the regex defs.
+- Always use the lexeme. Cannot express the open `id`/`num` classes.
+
+See [grammar-format.md](../reference/grammar-format.md).
+
+---
+
+## ADR-011 — SLR(1) only, conflicts are reported not resolved
+
+**Context.** The assignment names the **Simple LR** method (Aho §4.6).
+Several stronger table-construction methods exist (LALR(1), canonical
+LR(1)) and several ways to paper over conflicts (precedence declarations).
+
+**Decision.** Build **SLR(1) tables only**. When the construction finds a
+shift/reduce or reduce/reduce conflict, **report it** with the offending
+state and lookahead and stop — the fix is to rewrite the grammar, not to
+add resolution rules.
+
+**Consequences.**
+
+- The implementation matches the assignment exactly and produces the
+  smallest of the LR table families.
+- Some grammars that are LALR(1) but not SLR(1) are rejected; the user
+  rewrites them. Acceptable for the course's grammars.
+- No precedence/associativity machinery to specify, test, or document.
+
+**Alternatives considered.**
+
+- LALR(1) / canonical LR(1). More grammars accepted, larger or more complex
+  construction, and beyond what the assignment asks for.
+- yacc-style precedence to silence conflicts. Hides genuine ambiguity and is
+  out of scope.
+
+---
+
+## ADR-012 — Symbol table is shared state seeded with reserved words
+
+**Context.** The assignment's part-2 change adds a symbol table to the
+lexer/parser bridge: reserved words must be recognised as such, and fresh
+identifiers must be recorded.
+
+**Decision.** Keep a single shared symbol table, **seeded with every
+reserved word at category `PR`** (Palavra-Reservada). Scanning an
+identifier-like lexeme is a **lookup-or-insert**: a stored word emits its
+stored token (e.g. `<for, PR>`), an unseen lexeme is inserted and emits
+`<id, n>` where `n` is its row.
+
+**Consequences.**
+
+- Reserved-word recognition and identifier interning are the same operation
+  — no separate keyword DFA.
+- The table is serializable and `viz`-able like every other artefact.
+- The reserved-words file is the single source of truth for which lexemes
+  are keywords.
+
+See [grammar-format.md](../reference/grammar-format.md).
+
+---
+
+## ADR-013 — Parse table reuses part 1's serialization approach
+
+**Context.** The `grammar build` → `grammar parse` hand-off needs the SLR
+ACTION/GOTO table on disk, the same situation the lex table faced in
+ADR-006.
+
+**Decision.** Reuse part 1's approach: **JSON by default** via `serde_json`,
+**TOML opt-in** (`--format toml`), with a `version` field. The parse table
+is one more serializable artefact alongside the lex table.
+
+**Consequences.**
+
+- One serialization story across both parts; graders and tooling see a
+  consistent format.
+- Tables stay diffable and version their schema explicitly.
+- Build and parse stay decoupled — a table can be inspected or hand-checked
+  between the two steps.
+
+Consistent with [ADR-006](#adr-006--json-as-the-default-lex-table-format).
+
+---
+
 ## How to add an ADR
 
 1. Append a new section under the next `ADR-NNN` number. Do not renumber.

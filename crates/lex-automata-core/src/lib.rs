@@ -16,9 +16,11 @@
 #![allow(clippy::module_inception)]
 
 pub mod dfa;
+pub mod grammar;
 pub mod lex;
 pub mod nfa;
 pub mod regex;
+pub mod slr;
 pub mod viz;
 
 // Flatten the most-used items to the crate root. We re-export leaf items
@@ -27,6 +29,7 @@ pub mod viz;
 // would make the bare name `construct` ambiguous at the root.
 pub use dfa::construct::{LabeledDfa, determinize, dfa_from_regex, minimize};
 pub use dfa::dfa::{Dfa, TransitionArguments};
+pub use grammar::{Grammar, GrammarError, Production, Symbol, parse_grammar};
 pub use lex::{
     Artifacts, ErrorMode, LexTable, Lexer, Separator, Token, compile_definitions,
     compile_with_artifacts,
@@ -34,3 +37,4 @@ pub use lex::{
 pub use nfa::construct::epsilon_union;
 pub use nfa::nfa::{FinalLabel, Nfa};
 pub use regex::*;
+pub use slr::{ParseOutcome, SlrTable, SymbolTable, parse as parse_tokens, resolve_terminal};

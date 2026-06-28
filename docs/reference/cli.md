@@ -114,6 +114,84 @@ The `ascii` form mirrors the layout of the per-definition DFA dump but adds
 a trailing column with the pattern name for each final state. The `dot` form
 labels final-state nodes with `state / pattern`.
 
+## `lex-automata grammar` (part 2 — SLR parser)
+
+The `grammar` group is the syntactic-analysis counterpart of `build`/`run`:
+it compiles a context-free grammar into an SLR parse table and runs that
+table over a token stream. See
+[grammar-format.md](grammar-format.md) and
+[../architecture/parser.md](../architecture/parser.md).
+
+```text
+lex-automata grammar build <GRAMMAR> --out <TABLE> [--format <FMT>]
+
+Arguments:
+    <GRAMMAR>              Path to the grammar file (reference/grammar-format.md).
+
+Options:
+    -o, --out <TABLE>      Where to write the compiled SLR parse table. Required.
+        --format <FMT>     json (default) | toml.
+```
+
+**Exit codes.** `0` table written · `2` grammar parse error · `5` grammar is
+not SLR(1) (shift/reduce or reduce/reduce conflict — state and lookahead
+reported) · `3` internal · `4` I/O.
+
+```text
+lex-automata grammar parse <TABLE> <TOKENS> [--out <REPORT>]
+
+Arguments:
+    <TABLE>                Path to the compiled SLR parse table.
+    <TOKENS>               Lexer token list (`<lexeme, pattern>` per line, as
+                           emitted by `run`). Use `-` for stdin.
+
+Options:
+    -o, --out <REPORT>     Where to write the parse report. Defaults to stdout.
+```
+
+**Exit codes.** `0` accepted · `1` syntax error (the rejected token's
+position, the offending terminal, and the expected set are reported) · `4`
+I/O.
+
+```text
+lex-automata grammar viz automaton <GRAMMAR> [--format ascii|dot]
+lex-automata grammar viz table     <TABLE>   [--format ascii|dot]
+```
+
+`viz automaton` lists the LR(0) item sets and GOTO edges (or a DOT state
+graph); `viz table` renders the ACTION/GOTO matrix (or a DOT shift/goto
+graph). `ascii` is the default.
+
+## `lex-automata compile` (part 2 — integrated)
+
+Lex a source program, reclassify its tokens through the symbol table
+(reserved words → `PR`, identifiers → `<id, n>`), then parse the result —
+the full part-1 + part-2 pipeline in one command.
+
+```text
+lex-automata compile --defs <REGEX> --grammar <GRAMMAR> [--reserved <FILE>]
+                     [--separator any|newline] [--open-class <NAME>...] <SOURCE>
+
+Options:
+        --defs <REGEX>     Regex-defs file (the lexer's input). Required.
+        --grammar <GRAMMAR> Grammar file (the parser's input). Required.
+        --reserved <FILE>  Reserved-words file: one word per line, seeded into
+                           the symbol table with category PR.
+        --separator <SEP>  Lexer whitespace policy: any (default) | newline.
+        --open-class <NAME> Lexical categories interned as identifiers
+                           (repeatable; default: id).
+    -o, --out <REPORT>     Where to write the report. Defaults to stdout.
+
+Arguments:
+    <SOURCE>               Source program. Use `-` for stdin.
+```
+
+The report prints the classified token stream, the symbol table, and the
+parse result.
+
+**Exit codes.** `0` ok · `1` a lexer `erro!` token or a syntax error · `2`
+regex/grammar parse error · `5` grammar not SLR(1) · `4` I/O.
+
 ## Shell completions
 
 Generate completion scripts for your shell:

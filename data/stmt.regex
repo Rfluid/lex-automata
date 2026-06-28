@@ -1,0 +1,11 @@
+# Lexer definitions for the stmt.grammar demo (part 1 input).
+#
+# Note there are NO keyword definitions: under part 2, keywords are matched
+# as ordinary identifiers and reclassified to PR by the symbol table
+# (stmt.reserved). So the lexer only needs id, num, and the operators.
+id:     [a-zA-Z_]([a-zA-Z_] | [0-9])*
+num:    [0-9]+
+plus:   \+
+assign: =
+lparen: \(
+rparen: \)

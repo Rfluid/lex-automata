@@ -11,7 +11,7 @@ mod commands;
 
 use clap::Parser;
 
-use cli::{Cli, Command, VizTarget};
+use cli::{Cli, Command, GrammarCommand, GrammarVizTarget, VizTarget};
 
 fn main() {
     let cli = Cli::parse();
@@ -24,6 +24,15 @@ fn main() {
             VizTarget::Dfa(args) => commands::viz_dfa(args),
             VizTarget::Table(args) => commands::viz_table(args),
         },
+        Command::Grammar { command } => match command {
+            GrammarCommand::Build(args) => commands::grammar_build(args),
+            GrammarCommand::Parse(args) => commands::grammar_parse(args),
+            GrammarCommand::Viz { target } => match target {
+                GrammarVizTarget::Automaton(args) => commands::grammar_viz_automaton(args),
+                GrammarVizTarget::Table(args) => commands::grammar_viz_table(args),
+            },
+        },
+        Command::Compile(args) => commands::compile(args),
         Command::GenerateCompletions { shell } => commands::generate_completions(*shell),
     };
 

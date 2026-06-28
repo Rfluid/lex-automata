@@ -1,0 +1,7 @@
+# Execution-interface input that must be REJECTED with a syntax error.
+# Represents `x + * z`. Resolves to terminals: id + * id.
+# After `+` the parser expects an operand (id or `(`); it sees `*` instead.
+<x, id>
+<+, plus>
+<*, times>
+<z, id>

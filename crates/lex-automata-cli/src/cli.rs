@@ -69,11 +69,131 @@ pub enum Command {
         target: VizTarget,
     },
 
+    /// SLR parser generator (part 2): build a parse table from a grammar,
+    /// parse a token list, or visualize the automaton/table.
+    Grammar {
+        #[command(subcommand)]
+        command: GrammarCommand,
+    },
+
+    /// Integrated pipeline: lex a source file, run it through the symbol
+    /// table, then parse the resulting tokens with an SLR grammar.
+    Compile(CompileArgs),
+
     /// Generate a shell completion script on stdout.
     GenerateCompletions {
         /// Target shell (bash, zsh, fish, …).
         shell: Shell,
     },
+}
+
+/// Subcommands of `lex-automata grammar` (the part-2 parser generator).
+#[derive(Debug, Subcommand)]
+pub enum GrammarCommand {
+    /// Compile a grammar file into an SLR parse table (design interface).
+    Build(GrammarBuildArgs),
+
+    /// Parse a token list against a built parse table (execution interface).
+    Parse(GrammarParseArgs),
+
+    /// Visualize the LR(0) automaton or the SLR parse table.
+    Viz {
+        #[command(subcommand)]
+        target: GrammarVizTarget,
+    },
+}
+
+/// `lex-automata grammar build <GRAMMAR> --out <TABLE> [--format <FMT>]`.
+#[derive(Debug, Args)]
+pub struct GrammarBuildArgs {
+    /// Path to the grammar file (see reference/grammar-format.md).
+    pub grammar: PathBuf,
+
+    /// Where to write the compiled SLR parse table.
+    #[arg(short, long)]
+    pub out: PathBuf,
+
+    /// On-disk table format.
+    #[arg(long, value_enum, default_value_t = TableFormat::Json)]
+    pub format: TableFormat,
+}
+
+/// `lex-automata grammar parse <TABLE> <TOKENS> [--out <TRACE>]`.
+#[derive(Debug, Args)]
+pub struct GrammarParseArgs {
+    /// Path to the compiled SLR parse table.
+    pub table: PathBuf,
+
+    /// Path to the token list (lexer `<lexeme, pattern>` output). Use `-` for
+    /// stdin.
+    pub tokens: PathBuf,
+
+    /// Where to write the parse report. Defaults to stdout.
+    #[arg(short, long)]
+    pub out: Option<PathBuf>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum GrammarVizTarget {
+    /// Render the LR(0) automaton (item sets + GOTO) from a grammar file.
+    Automaton(GrammarVizAutomatonArgs),
+    /// Render the SLR ACTION/GOTO table from a built parse table.
+    Table(GrammarVizTableArgs),
+}
+
+/// `lex-automata grammar viz automaton <GRAMMAR> [--format <FMT>]`.
+#[derive(Debug, Args)]
+pub struct GrammarVizAutomatonArgs {
+    /// Path to the grammar file.
+    pub grammar: PathBuf,
+
+    /// Output format.
+    #[arg(short, long, value_enum, default_value_t = VizFormat::Ascii)]
+    pub format: VizFormat,
+}
+
+/// `lex-automata grammar viz table <TABLE> [--format <FMT>]`.
+#[derive(Debug, Args)]
+pub struct GrammarVizTableArgs {
+    /// Path to the compiled SLR parse table.
+    pub table: PathBuf,
+
+    /// Output format.
+    #[arg(short, long, value_enum, default_value_t = VizFormat::Ascii)]
+    pub format: VizFormat,
+}
+
+/// `lex-automata compile --defs <REGEX> --grammar <GRAMMAR> [--reserved <FILE>] <SOURCE>`.
+#[derive(Debug, Args)]
+pub struct CompileArgs {
+    /// Path to the regex-defs file (the lexer's input).
+    #[arg(long)]
+    pub defs: PathBuf,
+
+    /// Path to the grammar file (the parser's input).
+    #[arg(long)]
+    pub grammar: PathBuf,
+
+    /// Optional reserved-words file: each word is seeded into the symbol
+    /// table with category `PR`.
+    #[arg(long)]
+    pub reserved: Option<PathBuf>,
+
+    /// Path to the source program. Use `-` for stdin.
+    pub source: PathBuf,
+
+    /// Lexer whitespace policy for splitting lexemes.
+    #[arg(long, value_enum, default_value_t = SeparatorArg::Any)]
+    pub separator: SeparatorArg,
+
+    /// Lexical-category names that the symbol table interns as identifiers
+    /// (repeatable). Defaults to `id` when omitted.
+    #[arg(long)]
+    pub open_class: Vec<String>,
+
+    /// Where to write the report. Defaults to stdout.
+    #[arg(short, long)]
+    pub out: Option<PathBuf>,
 }
 
 /// `lex-automata build <DEFS> --out <TABLE> [--format <FMT>]`.

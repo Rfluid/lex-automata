@@ -338,3 +338,186 @@ fn generate_completions_emits_a_bash_script() {
         .success()
         .stdout(predicate::str::contains("lex-automata"));
 }
+
+// ============================================================ part 2 — grammar
+
+/// Build `grammar` into `out` (JSON) and assert success.
+fn grammar_build(grammar: &str, out: &Path) {
+    bin()
+        .arg("grammar")
+        .arg("build")
+        .arg(data(grammar))
+        .arg("--out")
+        .arg(out)
+        .assert()
+        .success();
+}
+
+#[test]
+fn grammar_parse_accepts_valid_token_list() {
+    let dir = tempdir().unwrap();
+    let table = dir.path().join("expr.json");
+    grammar_build("expr.grammar", &table);
+
+    bin()
+        .arg("grammar")
+        .arg("parse")
+        .arg(&table)
+        .arg(data("expr.tokens"))
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("accept").and(predicate::str::contains("E -> E + T")));
+}
+
+#[test]
+fn grammar_parse_rejects_syntax_error_with_exit_one() {
+    let dir = tempdir().unwrap();
+    let table = dir.path().join("expr.json");
+    grammar_build("expr.grammar", &table);
+
+    bin()
+        .arg("grammar")
+        .arg("parse")
+        .arg(&table)
+        .arg(data("expr-bad.tokens"))
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("syntax error").and(predicate::str::contains("state 6")));
+}
+
+#[test]
+fn grammar_build_reports_conflict_with_exit_five() {
+    let dir = tempdir().unwrap();
+    let ambiguous = dir.path().join("amb.grammar");
+    // Dangling-else with an optional else is ambiguous → shift/reduce.
+    std::fs::write(&ambiguous, "S ::= i S e S | i S | a\n").unwrap();
+
+    bin()
+        .arg("grammar")
+        .arg("build")
+        .arg(&ambiguous)
+        .arg("--out")
+        .arg(dir.path().join("amb.json"))
+        .assert()
+        .code(5)
+        .stderr(predicate::str::contains("not SLR(1)"));
+}
+
+#[test]
+fn grammar_build_reports_grammar_error_with_exit_two() {
+    let dir = tempdir().unwrap();
+    let bad = dir.path().join("bad.grammar");
+    std::fs::write(&bad, "E is missing the separator\n").unwrap();
+
+    bin()
+        .arg("grammar")
+        .arg("build")
+        .arg(&bad)
+        .arg("--out")
+        .arg(dir.path().join("out.json"))
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("missing `::=`"));
+}
+
+#[test]
+fn grammar_viz_table_renders_action_goto_matrix() {
+    let dir = tempdir().unwrap();
+    let table = dir.path().join("expr.json");
+    grammar_build("expr.grammar", &table);
+
+    bin()
+        .arg("grammar")
+        .arg("viz")
+        .arg("table")
+        .arg(&table)
+        .assert()
+        .success()
+        .stdout(
+            predicate::str::contains("state")
+                .and(predicate::str::contains("acc"))
+                .and(predicate::str::contains("s4")),
+        );
+}
+
+#[test]
+fn grammar_viz_automaton_lists_item_sets() {
+    bin()
+        .arg("grammar")
+        .arg("viz")
+        .arg("automaton")
+        .arg(data("expr.grammar"))
+        .assert()
+        .success()
+        .stdout(
+            predicate::str::contains("I0:")
+                .and(predicate::str::contains("E' -> . E"))
+                .and(predicate::str::contains("on E -> I1")),
+        );
+}
+
+#[test]
+fn grammar_table_round_trips_through_toml() {
+    let dir = tempdir().unwrap();
+    let table = dir.path().join("expr.toml");
+    bin()
+        .arg("grammar")
+        .arg("build")
+        .arg(data("expr.grammar"))
+        .arg("--out")
+        .arg(&table)
+        .args(["--format", "toml"])
+        .assert()
+        .success();
+
+    bin()
+        .arg("grammar")
+        .arg("parse")
+        .arg(&table)
+        .arg(data("expr.tokens"))
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("accept"));
+}
+
+// ============================================================ part 2 — compile
+
+#[test]
+fn compile_integrates_lexer_symbol_table_and_parser() {
+    bin()
+        .arg("compile")
+        .args(["--defs", data("stmt.regex").to_str().unwrap()])
+        .args(["--grammar", data("stmt.grammar").to_str().unwrap()])
+        .args(["--reserved", data("stmt.reserved").to_str().unwrap()])
+        .arg(data("stmt.src"))
+        .assert()
+        .success()
+        .stdout(
+            // Reserved word tagged PR, identifier interned, parse accepts.
+            predicate::str::contains("<if, PR>")
+                .and(predicate::str::contains("<x, id>"))
+                .and(predicate::str::contains("accept")),
+        );
+}
+
+#[test]
+fn compile_reports_syntax_error_with_exit_one() {
+    bin()
+        .arg("compile")
+        .args(["--defs", data("stmt.regex").to_str().unwrap()])
+        .args(["--grammar", data("stmt.grammar").to_str().unwrap()])
+        .args(["--reserved", data("stmt.reserved").to_str().unwrap()])
+        .arg(data("stmt-bad.src"))
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("syntax error"));
+}
+
+#[test]
+fn help_lists_part_two_subcommands() {
+    bin()
+        .arg("--help")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("grammar").and(predicate::str::contains("compile")));
+}
