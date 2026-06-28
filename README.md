@@ -32,11 +32,17 @@ Active coursework. See [docs/project/roadmap.md](docs/project/roadmap.md) for th
 cargo build --workspace --release
 BIN=target/release/lex-automata
 
-$BIN build data/id-num.regex --out table.json     # compile definitions → lex table
-$BIN run   table.json data/id-num.txt             # tokenize a source text
-$BIN viz   table table.json                        # inspect the table (ASCII)
-$BIN viz   dfa data/id-num.regex --name num --format dot   # per-definition DFA (Graphviz)
+$BIN build data/id-num.regex                                 # lex table → stdout (JSON)
+$BIN run  <($BIN build data/id-num.regex) data/id-num.txt    # tokenize a source text
+$BIN viz  table <($BIN build data/pairs.regex)               # inspect the table (ASCII)
+$BIN viz  dfa data/id-num.regex --name num --format dot | xdot -   # per-definition DFA, live window
 ```
+
+> Nothing is written to disk: `build` prints the table to stdout, and the
+> commands that need a table on disk read one through bash **process
+> substitution** `<(...)`. Add `--out file.json` to any `build` to write a
+> file instead. For Graphviz output (`--format dot`), pipe to `xdot -` for a
+> live window or to `dot -Tsvg -o graph.svg` to write an image.
 
 To install the `lex-automata` binary onto your `PATH` (`~/.local/bin`):
 
@@ -68,11 +74,11 @@ BIN=target/release/lex-automata
 #### `build` — compile regular definitions into a lex table
 
 ```bash
-$BIN build data/id-num.regex --out table.json
+$BIN build data/id-num.regex
 ```
 
-Writes `table.json` (no stdout) and exits `0`. The file is the serialized
-lexical-analysis table:
+Prints the serialized lexical-analysis table to stdout and exits `0` (add
+`--out table.json` to write a file instead):
 
 ```json
 {
@@ -98,7 +104,7 @@ Step by step (the four required algorithms, run in order):
 #### `run` — tokenize a source text against a built table
 
 ```bash
-$BIN run table.json data/id-num.txt
+$BIN run <($BIN build data/id-num.regex) data/id-num.txt
 ```
 
 ```text
@@ -119,7 +125,7 @@ When a lexeme cannot be matched, the driver recovers and emits
 `<lexeme, erro!>`, and the process exits `1`:
 
 ```bash
-$BIN run table.json data/id-num-bad.txt
+$BIN run <($BIN build data/id-num.regex) data/id-num-bad.txt
 ```
 
 ```text
@@ -135,8 +141,7 @@ the driver re-synchronizes at each position a real token can start.
 #### `viz table` — inspect the generated lex table
 
 ```bash
-$BIN build data/pairs.regex --out pairs.json
-$BIN viz table pairs.json
+$BIN viz table <($BIN build data/pairs.regex)
 ```
 
 ```text
@@ -149,7 +154,13 @@ state | a b | pattern
 
 Rows are states (`->` start, `*` accepting), columns are alphabet symbols,
 `-` is the implicit reject-sink, and the last column names the pattern each
-accepting state recognizes. Add `--format dot` for a Graphviz graph.
+accepting state recognizes. For a Graphviz graph, add `--format dot` and pipe
+it to a renderer:
+
+```bash
+$BIN viz table <($BIN build data/pairs.regex) --format dot | xdot -            # live window
+$BIN viz table <($BIN build data/pairs.regex) --format dot | dot -Tsvg -o pairs-table.svg   # → SVG file
+```
 
 #### `viz dfa` — see a per-definition DFA, before and after minimization
 
@@ -201,6 +212,14 @@ digraph dfa {
 }
 ```
 
+Pipe that DOT to Graphviz to actually see the automaton — `xdot -` for a live
+window, or `dot` to write an image:
+
+```bash
+$BIN viz dfa data/id-num.regex --name num --format dot | xdot -
+$BIN viz dfa data/id-num.regex --name num --format dot | dot -Tpng -o num-dfa.png
+```
+
 #### `build --keep-intermediate` — dump every pipeline artefact
 
 ```bash
@@ -235,10 +254,11 @@ _lex-automata() {
 #### `grammar build` — compile a CFG into an SLR parse table
 
 ```bash
-$BIN grammar build data/expr.grammar --out expr.json
+$BIN grammar build data/expr.grammar
 ```
 
-Writes `expr.json` (the serialized ACTION/GOTO table) and exits `0`. Step by
+Prints the serialized ACTION/GOTO table to stdout and exits `0` (add
+`--out expr.json` to write a file instead). Step by
 step (the five required algorithms): parse the `::=` grammar and augment it
 with `S' → S`; compute **First/Follow**; build the **LR(0) item automaton**
 (closure + GOTO + canonical collection); fill the **SLR table** (alg 4.38),
@@ -248,7 +268,7 @@ SLR(1) fails here with exit `5`, naming the conflicted state and lookahead.
 #### `grammar viz table` — the ACTION/GOTO matrix
 
 ```bash
-$BIN grammar viz table expr.json
+$BIN grammar viz table <($BIN grammar build data/expr.grammar)
 ```
 
 ```text
@@ -269,7 +289,13 @@ state |  ( |   ) |  * |  + | id |   $ | E |  F | T
 
 `s4` = shift and go to state 4, `r2` = reduce by production 2, `acc` =
 accept; the right columns are GOTO on non-terminals. This reproduces Aho
-§4.6's table cell-for-cell. Add `--format dot` for the transition graph.
+§4.6's table cell-for-cell. For the transition graph, add `--format dot` and
+pipe it to a renderer:
+
+```bash
+$BIN grammar viz table <($BIN grammar build data/expr.grammar) --format dot | xdot -
+$BIN grammar viz table <($BIN grammar build data/expr.grammar) --format dot | dot -Tsvg -o expr-table.svg
+```
 
 #### `grammar viz automaton` — the LR(0) item sets
 
@@ -298,12 +324,17 @@ I1:
 ```
 
 Each state lists its items (`.` is the dot) and its outgoing GOTO edges.
-`--format dot` draws the automaton as a state graph.
+`--format dot` draws the automaton as a state graph — pipe it to Graphviz:
+
+```bash
+$BIN grammar viz automaton data/expr.grammar --format dot | xdot -
+$BIN grammar viz automaton data/expr.grammar --format dot | dot -Tsvg -o expr-automaton.svg
+```
 
 #### `grammar parse` — parse a lexer token list (execution interface)
 
 ```bash
-$BIN grammar parse expr.json data/expr.tokens     # tokens for `x + y * z`
+$BIN grammar parse <($BIN grammar build data/expr.grammar) data/expr.tokens   # tokens for `x + y * z`
 ```
 
 ```text
@@ -327,7 +358,7 @@ states, resolving each `<lexeme, pattern>` token to a grammar terminal
 An ill-formed token list is rejected with a positioned error and exit `1`:
 
 ```bash
-$BIN grammar parse expr.json data/expr-bad.tokens     # tokens for `x + * z`
+$BIN grammar parse <($BIN grammar build data/expr.grammar) data/expr-bad.tokens   # tokens for `x + * z`
 ```
 
 ```text
