@@ -69,6 +69,21 @@ cargo build --release
 BIN=target/release/lex-automata
 ```
 
+#### Optional dependencies — Graphviz renderers
+
+The `--format dot` examples below pipe to a Graphviz renderer. These are
+optional and only needed for the `viz` / `grammar viz` commands:
+
+- **`dot`** (from the `graphviz` package) — renders DOT to an image file
+  (`-Tsvg`, `-Tpng`, …).
+- **`xdot`** — interactive viewer that opens a live window.
+
+```bash
+sudo apt install graphviz xdot     # Debian/Ubuntu
+sudo dnf install graphviz xdot     # Fedora
+brew install graphviz; pip install xdot   # macOS
+```
+
 ### Part 1 — lexical analyzer generator
 
 #### `build` — compile regular definitions into a lex table
