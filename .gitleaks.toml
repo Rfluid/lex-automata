@@ -1,0 +1,10 @@
+title = "Gitleaks config for lex-automata"
+
+# Project-specific allowlists go here. Each entry should pin a path and
+# (preferably) a regex so the exemption stays narrow. Example:
+#
+# [[allowlists]]
+# description = "Fixed test fixture token"
+# condition = "AND"
+# paths = ['''crates/lex-automata-core/tests/fixtures/example.token''']
+# regexes = ['''<deadbeef, id>''']

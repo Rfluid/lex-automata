@@ -1,0 +1,21 @@
+[package]
+name = "lex-automata-core"
+description = "Lexical analyzer generator framework — pure library (regex parser, NFA/DFA, Aho/minimization/union/determinization, lex driver)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+tracing.workspace = true
+strum = { version = "0.28.0", features = ["derive"] }
+
+[dev-dependencies]
+insta.workspace = true
+proptest.workspace = true

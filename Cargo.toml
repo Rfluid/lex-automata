@@ -1,0 +1,51 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lex-automata-core",
+    "crates/lex-automata-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/Rfluid/lex-automata"
+authors = ["lex-automata contributors"]
+rust-version = "1.94.0"
+
+[workspace.dependencies]
+# Error handling
+thiserror = "2"
+anyhow = "1"
+
+# Serialization (lex table on-disk format — see docs/reference/output-format.md)
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# CLI
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
+
+# Platform (reset SIGPIPE so a closed downstream pipe kills us cleanly
+# instead of panicking inside print!)
+libc = "0.2"
+
+# Test infrastructure (see docs/operations/testing.md)
+insta = "1"
+proptest = "1"
+assert_cmd = "2"
+predicates = "3"
+tempfile = "3"
+
+# Internal crates
+lex-automata-core = { path = "crates/lex-automata-core", version = "0.1.0" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

@@ -1,0 +1,8 @@
+# Execution-interface input: a lexer-style token list, <lexeme, pattern>.
+# Represents the source `x + y * z`. Resolves to terminals: id + id * id.
+# This is a valid sentence of expr.grammar and must be ACCEPTED.
+<x, id>
+<+, plus>
+<y, id>
+<*, times>
+<z, id>

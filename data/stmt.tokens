@@ -1,0 +1,14 @@
+# Execution-interface input for stmt.grammar: the token list as it comes out
+# of the part-2 lexer+symbol-table for `if x then y = 1 else z = 2`.
+# Reserved words carry category PR; fresh identifiers carry id; numbers num.
+# Resolves to terminals: if id then id = num else id = num  — ACCEPTED.
+<if, PR>
+<x, id>
+<then, PR>
+<y, id>
+<=, assign>
+<1, num>
+<else, PR>
+<z, id>
+<=, assign>
+<2, num>

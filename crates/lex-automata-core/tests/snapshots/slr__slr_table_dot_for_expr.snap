@@ -1,0 +1,42 @@
+---
+source: crates/lex-automata-core/tests/slr.rs
+expression: table_to_dot(&table)
+---
+digraph slr {
+  rankdir=LR;
+  node [shape=box];
+  S0 [label="0"];
+  S1 [label="1\n$: acc"];
+  S2 [label="2\n$: r2\n): r2\n+: r2"];
+  S3 [label="3\n$: r4\n): r4\n*: r4\n+: r4"];
+  S4 [label="4"];
+  S5 [label="5\n$: r6\n): r6\n*: r6\n+: r6"];
+  S6 [label="6"];
+  S7 [label="7"];
+  S8 [label="8"];
+  S9 [label="9\n$: r1\n): r1\n+: r1"];
+  S10 [label="10\n$: r3\n): r3\n*: r3\n+: r3"];
+  S11 [label="11\n$: r5\n): r5\n*: r5\n+: r5"];
+  S0 -> S4 [label="("];
+  S0 -> S5 [label="id"];
+  S0 -> S1 [style=dashed,label="E"];
+  S0 -> S3 [style=dashed,label="F"];
+  S0 -> S2 [style=dashed,label="T"];
+  S1 -> S6 [label="+"];
+  S2 -> S7 [label="*"];
+  S4 -> S4 [label="("];
+  S4 -> S5 [label="id"];
+  S4 -> S8 [style=dashed,label="E"];
+  S4 -> S3 [style=dashed,label="F"];
+  S4 -> S2 [style=dashed,label="T"];
+  S6 -> S4 [label="("];
+  S6 -> S5 [label="id"];
+  S6 -> S3 [style=dashed,label="F"];
+  S6 -> S9 [style=dashed,label="T"];
+  S7 -> S4 [label="("];
+  S7 -> S5 [label="id"];
+  S7 -> S10 [style=dashed,label="F"];
+  S8 -> S11 [label=")"];
+  S8 -> S6 [label="+"];
+  S9 -> S7 [label="*"];
+}

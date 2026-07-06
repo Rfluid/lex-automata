@@ -1,0 +1,6 @@
+# Reserved words for stmt.grammar. One per line; pre-loaded into the symbol
+# table with category PR (Palavra-Reservada). A lexeme found here emits its
+# stored token (e.g. <if, PR>) instead of being inserted as a fresh <id, n>.
+if
+then
+else

@@ -1,0 +1,14 @@
+# Toy statement language — exercises the reserved-words + symbol-table path
+# of part 2 end to end (lexer -> symbol table -> parser).
+#
+# Reserved words live in stmt.reserved (if then else) and are tagged PR by
+# the symbol table; the parser resolves each PR token to the terminal equal
+# to its lexeme (if/then/else). `else` is mandatory, so there is no
+# dangling-else ambiguity.
+#
+# Non-terminals: S E T   (they appear on a LHS)
+# Terminals:     if then else id = num + ( )
+# Start symbol:  S
+S ::= if E then S else S | id = E
+E ::= E + T | T
+T ::= ( E ) | id | num

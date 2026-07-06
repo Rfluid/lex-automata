@@ -1,0 +1,8 @@
+# Example 2 from statement/main.md (Anexo I), VERBATIM.
+#
+# Note: er1 and er2 below accept the *same* language ({a,b}+), because
+# a?(a|b)+ = b?(a|b)+ = (a|b)+. Under "first declaration wins" tie-breaking
+# (decisions.md ADR-003) every accepted word is therefore tagged `er1`.
+# For an example that actually distinguishes the two, see ab-anchored.regex.
+er1: a?(a | b)+
+er2: b?(a | b)+
